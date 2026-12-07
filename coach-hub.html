@@ -79,6 +79,9 @@ body.tracks .cli-actions button.bklink { display:block; }
 .cli-actions button.clink { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
 background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--muted); }
 .cli-actions button.clink:disabled { opacity:.6; cursor:default; }
+.cli-actions button.editc { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
+  background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#fff; }
+.cli-actions button.editc:disabled { opacity:.6; cursor:default; }
 /* Send message: every client card, every coach */
 .cli-actions button.sendmsg { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
 background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
@@ -241,6 +244,20 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <button type="button" id="msgGo" disabled style="width:100%;padding:12px;border-radius:11px;font-weight:700;font-size:15px;cursor:pointer;background:rgba(139,124,246,.2);border:1px solid #8b7cf6;color:#fff">Send message</button>
 <div id="msgNote" class="cli-note"></div>
 </div></div>
+<div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:50;padding:16px">
+<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:440px;width:100%;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong>Edit client</strong><button type="button" id="editX" style="background:none;border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Close</button></div>
+<label for="editName" style="display:block;margin:12px 0 4px;font-size:14px">Name</label>
+<input id="editName" maxlength="100" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0f14;color:#fff">
+<label for="editEmail" style="display:block;margin:12px 0 4px;font-size:14px">Email</label>
+<input id="editEmail" type="email" maxlength="254" inputmode="email" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0f14;color:#fff">
+<div class="cli-note" style="padding:2px 0">Saving changes only the name and email. It does not send an email or change the client's link.</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button type="button" id="editCancel" style="flex:1;padding:12px;border-radius:11px;cursor:pointer;background:none;border:1px solid var(--line);color:#fff">Cancel</button>
+<button type="button" id="editSave" disabled style="flex:1;padding:12px;border-radius:11px;font-weight:700;cursor:pointer;background:rgba(139,124,246,.2);border:1px solid #8b7cf6;color:#fff">Save</button>
+</div>
+<div id="editNote" class="cli-note" style="margin-top:8px"></div>
+</div></div>
 <script>
 // Reuse review.html's exact storage keys + Bearer scheme. No new auth.
 // S3: fixed, trusted API address. A previously saved address (ci_apibase) is ignored and removed, so the coach key is only ever sent here.
@@ -343,6 +360,7 @@ ${waiting.has(c.id) ? `<span class="badge waiting">Check-in waiting</span>` : ``
 <button type="button" class="sendmsg" data-client="${esc(c.id)}">Send message</button>
 <button type="button" class="bklink" data-client="${esc(c.id)}">Copy booking link</button>
 <button type="button" class="clink" data-client="${esc(c.id)}">Copy client link</button>
+<button type="button" class="editc" data-client="${esc(c.id)}">Edit client</button>
 ${waiting.has(c.id) ? `<a class="review" href="review.html">Review check-in</a>` : ``}
 </div>`;
 listEl.appendChild(row);
@@ -720,6 +738,86 @@ ciAllBtn.addEventListener("click", () => { ciSetView("all"); ciLoad(); });
 // ==== CHECKIN VISIBILITY END ====
 document.getElementById("load").addEventListener("click", () => { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); });
 if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } // auto-load if a key is already remembered
+</script>
+<script>
+// Edit Client: name and email only. Uses POST /coach/client/update (server enforces coach ownership). Sends no email.
+(function () {
+  const editModal = document.getElementById("editModal");
+  const editName = document.getElementById("editName");
+  const editEmail = document.getElementById("editEmail");
+  const editNote = document.getElementById("editNote");
+  const editSave = document.getElementById("editSave");
+  let editCtx = null;
+  const EDIT_ERR = {
+    missing_name: "Enter the client's name.",
+    bad_email: "Enter a valid email address.",
+    not_found: "This client couldn't be found on your account.",
+    unauthorized: "Your coach key isn't valid. Reload the page and try again.",
+    nothing_to_update: "Nothing to save."
+  };
+  function editNoteSet(msg, isErr) { editNote.textContent = msg; editNote.style.color = isErr ? "#ffb4b4" : ""; }
+  function editClose() { editModal.style.display = "none"; editCtx = null; }
+  document.getElementById("editX").addEventListener("click", editClose);
+  document.getElementById("editCancel").addEventListener("click", editClose);
+  editModal.addEventListener("click", (e) => { if (e.target === editModal) editClose(); });
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("button.editc");
+    if (!b) return;
+    const token = tokenEl.value.trim();
+    if (!token || !API_READY) return;
+    const clientId = b.dataset.client;
+    editCtx = { clientId, row: b.closest(".client") };
+    editName.value = editCtx.row.querySelector(".name").textContent.trim();
+    editEmail.value = "";
+    editSave.disabled = true;
+    editNoteSet("Loading...", false);
+    editModal.style.display = "flex";
+    try {
+      const r = await fetch(`${API_BASE}/coach/client-contact?client_id=${encodeURIComponent(clientId)}`, { headers: authH(token) });
+      const d = r.ok ? await r.json() : null;
+      if (!editCtx || editCtx.clientId !== clientId) return;
+      if (!d || !d.client) { editNoteSet(EDIT_ERR.not_found, true); return; }
+      editName.value = d.client.name || editName.value;
+      editEmail.value = d.client.email || "";
+      editNoteSet("", false);
+      editSave.disabled = false;
+    } catch (_) {
+      if (editCtx && editCtx.clientId === clientId) editNoteSet("Couldn't reach the API. Check your connection.", true);
+    }
+  });
+
+  editSave.addEventListener("click", async () => {
+    const token = tokenEl.value.trim();
+    if (!editCtx || !token) return;
+    const name = editName.value.trim();
+    const email = editEmail.value.trim();
+    if (!name) { editNoteSet(EDIT_ERR.missing_name, true); return; }
+    if (!email) { editNoteSet(EDIT_ERR.bad_email, true); return; }
+    const clientId = editCtx.clientId;
+    const row = editCtx.row;
+    editSave.disabled = true;
+    editNoteSet("Saving...", false);
+    try {
+      const r = await fetch(`${API_BASE}/coach/client/update`, {
+        method: "POST",
+        headers: { ...authH(token), "content-type": "application/json" },
+        body: JSON.stringify({ client_id: clientId, name, email })
+      });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d && d.ok) {
+        row.querySelector(".name").textContent = d.client.name;
+        editClose();
+        return;
+      }
+      editNoteSet((d && EDIT_ERR[d.error]) || "Couldn't save. Try again.", true);
+    } catch (_) {
+      editNoteSet("Couldn't reach the API. Check your connection.", true);
+    } finally {
+      editSave.disabled = false;
+    }
+  });
+})();
 </script>
 </body>
 </html>
