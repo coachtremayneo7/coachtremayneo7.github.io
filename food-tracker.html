@@ -35,14 +35,28 @@
   h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(2rem,8vw,2.6rem);line-height:1;letter-spacing:-.01em}
   .lede{color:var(--muted);margin-top:10px;font-size:.95rem}
 
-  .totals{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 8px}
+  .daybar{display:flex;align-items:center;gap:8px;margin-top:18px}
+  .daybar button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);font:inherit;padding:9px 12px;border-radius:10px;cursor:pointer}
+  .daybar input{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);font:inherit;padding:9px 10px;border-radius:10px;color-scheme:dark}
+  .daybar .today{font-size:.8rem}
+
+  .totals{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 8px}
   .tcard{background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius);padding:16px 18px;text-align:center}
   .tcard .k{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   .tcard .v{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:2rem;line-height:1;margin-top:5px}
+  .tcard .t{font-size:.75rem;color:var(--muted);margin-top:6px}
   .tcard.cal .v{color:var(--accent)}
   .tcard.pro .v{color:var(--protein)}
-  .newday{width:100%;margin:2px 0 20px;background:transparent;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:.85rem;padding:10px;border-radius:10px;cursor:pointer}
-  .newday:hover{border-color:var(--line-strong);color:var(--ink)}
+
+  .status{font-size:.8rem;color:var(--muted);text-align:center;margin:4px 0 6px;min-height:1.2em}
+  .card-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:10px 0}
+  .card-box p{font-size:.88rem;color:var(--muted);margin-bottom:10px}
+  .card-box p b{color:var(--ink)}
+  .btn{background:var(--accent);color:#160d07;border:0;font:inherit;font-weight:600;font-size:.92rem;padding:10px 14px;border-radius:10px;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}
+  .btn.danger{background:transparent;color:#ff8a8a;border:1px solid rgba(255,138,138,.4)}
+  .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .hidden{display:none!important}
 
   .section-label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 4px 10px;display:flex;justify-content:space-between;align-items:center}
   .section-label .hint{text-transform:none;letter-spacing:0;font-size:.72rem}
@@ -54,8 +68,9 @@
   .item .nm{font-weight:600;font-size:.98rem}
   .item .mac{font-size:.8rem;color:var(--muted);margin-top:2px}
   .item .mac b{color:var(--protein);font-weight:600}
-  .item .rm{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:8px;font-size:1.1rem;line-height:1;cursor:pointer}
-  .item .rm:hover{border-color:var(--accent);color:var(--accent)}
+  .item .ed,.item .rm{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:8px;font-size:1rem;line-height:1;cursor:pointer}
+  .item .rm{font-size:1.1rem}
+  .item .ed:hover,.item .rm:hover{border-color:var(--accent);color:var(--accent)}
 
   /* saved meals — each is a card that lists its ingredients */
   .meals{display:flex;flex-direction:column;gap:10px}
@@ -121,6 +136,16 @@
   .food .fbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font-size:1.05rem;line-height:1;cursor:pointer}
   .food .fbtn.add{border-color:transparent;background:var(--accent);color:#160d07;font-weight:700}
   .food .fbtn:hover{border-color:var(--accent)}
+  .usda-box{margin-top:12px}
+  .usda-q{font-size:.8rem;color:var(--muted);margin-bottom:8px}
+  .usda-row{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .usda-row input{width:70px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);font:inherit;padding:8px;border-radius:8px}
+  .usda-row select{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);font:inherit;padding:8px;border-radius:8px}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-card{background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius);padding:18px;width:100%;max-width:420px}
+  .modal-card h2{font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem;margin-bottom:12px}
+  .modal-card input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:1rem;padding:11px 12px;border-radius:10px;margin-bottom:8px}
 
   .disclaimer{color:var(--muted);font-size:.76rem;margin-top:24px;text-align:center;line-height:1.5}
   footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:14px}
@@ -131,15 +156,42 @@
   <div class="wrap">
     <p class="eyebrow">Coaching tool</p>
     <h1>Food Tracker</h1>
-    <p class="lede">Tap what you eat — it adds up your calories and protein for the day. Build meals from their ingredients, save them, and re-add the whole thing with one tap. Saves on this phone.</p>
+    <p class="lede">Log what you eat for any day. Your history stays with you until you delete it. Saved meals stay on this phone. Logging works offline and syncs when you are back online.</p>
+
+    <!-- DAY PICKER -->
+    <div class="daybar">
+      <button id="prevDay" aria-label="Previous day">‹</button>
+      <input id="dayPick" type="date" aria-label="Log date" />
+      <button id="nextDay" aria-label="Next day">›</button>
+    </div>
+    <div class="daybar"><button class="btn ghost today" id="goToday">Go to today</button></div>
 
     <div class="totals">
-      <div class="tcard cal"><div class="k">Calories today</div><div class="v" id="tCal">0</div></div>
-      <div class="tcard pro"><div class="k">Protein today</div><div class="v" id="tPro">0g</div></div>
+      <div class="tcard cal"><div class="k">Calories</div><div class="v" id="tCal">0</div><div class="t" id="tCalT"></div></div>
+      <div class="tcard pro"><div class="k">Protein</div><div class="v" id="tPro">0g</div><div class="t" id="tProT"></div></div>
     </div>
-    <button class="newday" id="newday">↺ New day — clear today's log</button>
+    <div class="status" id="status"></div>
 
-    <div class="section-label">Today's log</div>
+    <!-- CONSENT (server sync and coach sharing are opt-in) -->
+    <div class="card-box hidden" id="consentBox">
+      <p><b>Save your food log to your coach's dashboard?</b> If you turn this on, your entries are stored on the coaching server so you can see your history on any device, and your coach can view the last 30 days. You can turn this off or delete everything at any time below. Without this, your log stays on this phone only.</p>
+      <div class="row-btns">
+        <button class="btn" id="consentYes">Turn on server sync</button>
+        <button class="btn ghost" id="consentNo">Keep it on this phone</button>
+      </div>
+    </div>
+
+    <!-- LEGACY IMPORT (one time, date chosen by you) -->
+    <div class="card-box hidden" id="importBox">
+      <p><b id="importMsg"></b> Choose the day these foods belong to, then import them. Your old list is kept untouched.</p>
+      <div class="row-btns">
+        <input id="importDate" type="date" />
+        <button class="btn" id="importGo">Import to this day</button>
+        <button class="btn ghost" id="importSkip">Not now</button>
+      </div>
+    </div>
+
+    <div class="section-label">Log for <span id="logDayLabel" class="hint"></span></div>
     <div class="log" id="log"></div>
 
     <!-- SAVED MEALS -->
@@ -173,7 +225,7 @@
         </div>
       </div>
       <div class="add-btns">
-        <button class="add-today" id="addCustom">Add to today</button>
+        <button class="add-today" id="addCustom">Add to this day</button>
         <button class="add-toBuild" id="addCustomBuild">＋ Add to meal</button>
       </div>
     </div>
@@ -182,11 +234,42 @@
     <div class="section-label">Tap to add</div>
     <input class="search" id="search" type="text" placeholder="Search foods…" />
     <div class="foods" id="foods"></div>
+    <div class="usda-box hidden" id="usdaBox">
+      <div class="usda-q" id="usdaQ"></div>
+      <div class="foods" id="usdaList"></div>
+    </div>
+    <div class="row-btns" id="usdaBtns">
+      <button class="btn ghost" id="usdaSearch">Search USDA (branded and generic foods)</button>
+    </div>
 
-    <p class="disclaimer">Numbers are rounded estimates for common portions — a starting point, not exact nutrition data or medical advice. Portions vary. For precise tracking, weigh your food.</p>
+    <!-- DATA CONTROLS -->
+    <div class="section-label">Your data</div>
+    <div class="card-box">
+      <p>Entries are kept until you delete them. To remove all food entries and turn off server sync, use the button below. Saved meals on this phone are not affected.</p>
+      <div class="row-btns">
+        <button class="btn danger" id="deleteData">Delete my food data</button>
+      </div>
+    </div>
+
+    <p class="disclaimer">Numbers are estimates for common portions, not exact nutrition data or medical advice. USDA values come from the USDA FoodData Central database. Portions vary; for precise tracking, weigh your food.</p>
     <footer>Built by Coach TreMayne</footer>
   </div>
 
+  <!-- EDIT ENTRY MODAL -->
+  <div class="modal hidden" id="editModal">
+    <div class="modal-card">
+      <h2>Edit entry</h2>
+      <input id="eName" type="text" placeholder="Name" />
+      <input id="eCal" type="number" inputmode="numeric" placeholder="Calories" />
+      <input id="eCalPro" type="number" inputmode="decimal" placeholder="Protein (g)" />
+      <div class="row-btns">
+        <button class="btn" id="eSave">Save</button>
+        <button class="btn ghost" id="eCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+<script src="food-core.js"></script>
 <script>
 /* ===================================================================
    FOOD LIST — add / edit anytime. Format: [ "Name (portion)", calories, protein_g ]
@@ -260,173 +343,415 @@ var FOODS = [
   ["Zero-sugar soda, any (12 oz)", 0, 0]
 ];
 
-var LOG_KEY = "ctmayne_food_log_v1";
-var MEAL_KEY = "ctmayne_meals_v2"; // v2: meals store their ingredients
+/* ===================================================================
+   CONFIG — API_BASE points at the coaching API. The client token comes
+   from the ?c= link Coach sent. Without it the page works offline only.
+=================================================================== */
+var API_BASE = "https://checkin-api.quantumflexpt.workers.dev";
+var TOKEN = (new URLSearchParams(location.search).get("c") || "").trim();
 
-var logEl=document.getElementById("log"), foodsEl=document.getElementById("foods"),
-    mealsEl=document.getElementById("meals"), bListEl=document.getElementById("bList"),
-    tCal=document.getElementById("tCal"), tPro=document.getElementById("tPro");
+var STORE_KEY  = "ctmayne_food_v2";         // { entries: [...] } incl. tombstones, this device
+var OUTBOX_KEY = "ctmayne_food_outbox_v2";  // entries not yet confirmed by the server
+var LEGACY_KEY = "ctmayne_food_log_v1";     // V1 today-list, read once for import, never deleted
+var IMPORT_KEY = "ctmayne_food_imported_v2";
+var MEAL_KEY   = "ctmayne_meals_v2";        // meals store their ingredients (unchanged)
+var CONSENT_VERSION = "2026-12";
 
-var building = []; // {n,c,p} items currently in the builder
+var $ = function (id) { return document.getElementById(id); };
+var logEl = $("log"), foodsEl = $("foods"), mealsEl = $("meals"), bListEl = $("bList");
+var state = { day: FoodCore.localIso(), targets: null, consent: null, building: [], editId: null, usda: [] };
 
-function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } }
-function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k, fallback) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function allEntries() { return load(STORE_KEY, { entries: [] }).entries; }
+function saveEntries(list) { store(STORE_KEY, { entries: list }); }
+function outbox() { return load(OUTBOX_KEY, []); }
+function setStatus(t) { $("status").textContent = t || ""; }
+function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
-/* ---------- today's log ---------- */
-function render(){
-  var list = load(LOG_KEY);
-  var c=0,p=0; list.forEach(function(it){ c+=it.c; p+=it.p; });
-  tCal.textContent=c.toLocaleString(); tPro.textContent=Math.round(p)+"g";
-  logEl.innerHTML="";
-  if(list.length===0){
-    var e=document.createElement("div"); e.className="log-empty";
-    e.textContent="Nothing logged yet — tap a food or a saved meal to start.";
-    logEl.appendChild(e); return;
+/* ---------- write path: every change goes local first, then the outbox ---------- */
+function writeEntry(entry) {
+  var list = FoodCore.mergeById(allEntries(), [entry]);
+  saveEntries(list);
+  store(OUTBOX_KEY, FoodCore.outboxPut(outbox(), entry));
+  scheduleSync();
+}
+function addFood(name, cal, pro, source, fdcId, qty, unit) {
+  writeEntry(FoodCore.makeEntry({
+    log_date: state.day, name: name, qty: qty || 1, unit: unit || "serving",
+    calories: cal, protein_g: pro, source: source || "builtin", fdc_id: fdcId || null
+  }, new Date().toISOString()));
+  render();
+}
+function removeEntry(e) {
+  var t = FoodCore.tombstone(e, new Date().toISOString());
+  writeEntry(t);
+  render();
+}
+function saveEdit() {
+  var cur = allEntries().filter(function (x) { return x.id === state.editId; })[0];
+  if (!cur) return closeEdit();
+  var name = $("eName").value.trim();
+  var cal = parseFloat($("eCal").value), pro = parseFloat($("eCalPro").value);
+  if (!name || isNaN(cal) || cal < 0) return;
+  writeEntry(FoodCore.makeEntry({
+    id: cur.id, log_date: cur.log_date, name: name, qty: cur.qty, unit: cur.unit,
+    calories: cal, protein_g: isNaN(pro) ? 0 : pro, source: cur.source, fdc_id: cur.fdc_id
+  }, new Date().toISOString()));
+  closeEdit(); render();
+}
+function openEdit(e) {
+  state.editId = e.id;
+  $("eName").value = e.name; $("eCal").value = e.calories; $("eCalPro").value = e.protein_g;
+  $("editModal").classList.remove("hidden");
+}
+function closeEdit() { state.editId = null; $("editModal").classList.add("hidden"); }
+
+/* ---------- render: the selected day ---------- */
+function render() {
+  var day = FoodCore.dayEntries(allEntries(), state.day);
+  var t = FoodCore.totals(day);
+  $("tCal").textContent = t.calories.toLocaleString();
+  $("tPro").textContent = Math.round(t.protein_g) + "g";
+  var tg = state.targets || {};
+  $("tCalT").textContent = tg.calorie_target ? "of " + Number(tg.calorie_target).toLocaleString() + " target" : "";
+  $("tProT").textContent = tg.protein_target ? "of " + Math.round(tg.protein_target) + "g target" : "";
+  $("logDayLabel").textContent = state.day === FoodCore.localIso() ? "today" : state.day;
+  $("dayPick").value = state.day;
+  logEl.innerHTML = "";
+  if (day.length === 0) {
+    var em = document.createElement("div"); em.className = "log-empty";
+    em.textContent = "Nothing logged for this day. Tap a food or a saved meal to start.";
+    logEl.appendChild(em);
   }
-  list.forEach(function(it,i){
-    var row=document.createElement("div"); row.className="item";
-    row.innerHTML='<div class="in"><div class="nm"></div><div class="mac"></div></div><button class="rm" aria-label="Remove">×</button>';
-    row.querySelector(".nm").textContent=it.n;
-    row.querySelector(".mac").innerHTML=it.c.toLocaleString()+" cal · <b>"+Math.round(it.p)+"g protein</b>";
-    row.querySelector(".rm").addEventListener("click",function(){ var l=load(LOG_KEY); l.splice(i,1); store(LOG_KEY,l); render(); });
+  day.forEach(function (e) {
+    var row = document.createElement("div"); row.className = "item";
+    row.innerHTML = '<div class="in"><div class="nm"></div><div class="mac"></div></div><button class="ed" aria-label="Edit">✎</button><button class="rm" aria-label="Remove">×</button>';
+    row.querySelector(".nm").textContent = e.name;
+    row.querySelector(".mac").innerHTML = Math.round(e.calories).toLocaleString() + " cal · <b>" + Math.round(e.protein_g) + "g protein</b>";
+    row.querySelector(".ed").addEventListener("click", function () { openEdit(e); });
+    row.querySelector(".rm").addEventListener("click", function () { removeEntry(e); });
     logEl.appendChild(row);
   });
-}
-function addToLog(name,cal,pro){
-  var list=load(LOG_KEY);
-  list.push({ n:name, c:Math.round(cal), p:Math.round(pro) });
-  store(LOG_KEY,list); render();
+  renderConsentAndImport();
 }
 
-/* ---------- saved meals (store ingredients) ---------- */
-function mealTotals(m){ var c=0,p=0; m.items.forEach(function(f){ c+=f.c; p+=f.p; }); return {c:c,p:p}; }
+/* ---------- day navigation (non-destructive) ---------- */
+function setDay(iso) { if (FoodCore.isIso(iso)) { state.day = iso; render(); if (TOKEN) pullEntries(); } }
+$("prevDay").addEventListener("click", function () { setDay(FoodCore.shiftIso(state.day, -1)); });
+$("nextDay").addEventListener("click", function () { setDay(FoodCore.shiftIso(state.day, 1)); });
+$("goToday").addEventListener("click", function () { setDay(FoodCore.localIso()); });
+$("dayPick").addEventListener("change", function (e) { setDay(e.target.value); });
+$("editModal").addEventListener("click", function (e) { if (e.target.id === "editModal") closeEdit(); });
+$("eCancel").addEventListener("click", closeEdit);
+$("eSave").addEventListener("click", saveEdit);
 
-function renderMeals(){
-  var meals=load(MEAL_KEY);
-  mealsEl.innerHTML="";
-  if(meals.length===0){
-    var e=document.createElement("div"); e.className="meals-empty";
-    e.textContent="No saved meals yet — build one below and it'll show here.";
+/* ---------- saved meals (unchanged behavior, now logs to the selected day) ---------- */
+function mealTotals(m) { var c = 0, p = 0; m.items.forEach(function (f) { c += f.c; p += f.p; }); return { c: c, p: p }; }
+function renderMeals() {
+  var meals = load(MEAL_KEY, []);
+  mealsEl.innerHTML = "";
+  if (meals.length === 0) {
+    var e = document.createElement("div"); e.className = "meals-empty";
+    e.textContent = "No saved meals yet — build one below and it'll show here.";
     mealsEl.appendChild(e); return;
   }
-  meals.forEach(function(m,i){
-    var t=mealTotals(m);
-    var card=document.createElement("div"); card.className="meal";
-    var ings = m.items.map(function(f){
-      return '<div class="ing">'+escapeHtml(f.n)+' <span>'+f.c+' cal · '+f.p+'g</span></div>';
+  meals.forEach(function (m, i) {
+    var t = mealTotals(m);
+    var card = document.createElement("div"); card.className = "meal";
+    var ings = m.items.map(function (f) {
+      return '<div class="ing">' + esc(f.n) + ' <span>' + f.c + ' cal · ' + f.p + 'g</span></div>';
     }).join("");
     card.innerHTML =
       '<div class="meal-top">'
-      +  '<div class="mtxt"><div class="mn"></div><div class="mm">'+t.c.toLocaleString()+' cal · <b>'+Math.round(t.p)+'g</b> · '+m.items.length+' items</div></div>'
-      +  '<button class="meal-toggle" title="See ingredients">▾</button>'
-      +  '<button class="meal-add">✓ Add</button>'
-      +'</div>'
-      +'<div class="meal-ings">'+ings+'<div><button class="mdel">Delete this meal</button></div></div>';
-    card.querySelector(".mn").textContent=m.n;
-    card.querySelector(".meal-add").addEventListener("click",function(){
-      // log every ingredient so the day shows the full breakdown
-      m.items.forEach(function(f){ addToLog(f.n, f.c, f.p); });
+      + '<div class="mtxt"><div class="mn"></div><div class="mm">' + t.c.toLocaleString() + ' cal · <b>' + Math.round(t.p) + 'g</b> · ' + m.items.length + ' items</div></div>'
+      + '<button class="meal-toggle" title="See ingredients">▾</button>'
+      + '<button class="meal-add">✓ Add</button>'
+      + '</div>'
+      + '<div class="meal-ings">' + ings + '<div><button class="mdel">Delete this meal</button></div></div>';
+    card.querySelector(".mn").textContent = m.n;
+    card.querySelector(".meal-add").addEventListener("click", function () {
+      m.items.forEach(function (f) { addFood(f.n, f.c, f.p, "custom"); });
     });
-    card.querySelector(".meal-toggle").addEventListener("click",function(){ card.classList.toggle("open"); });
-    card.querySelector(".mdel").addEventListener("click",function(){
-      if(confirm('Delete saved meal "'+m.n+'"?')){ var l=load(MEAL_KEY); l.splice(i,1); store(MEAL_KEY,l); renderMeals(); }
+    card.querySelector(".meal-toggle").addEventListener("click", function () { card.classList.toggle("open"); });
+    card.querySelector(".mdel").addEventListener("click", function () {
+      if (confirm('Delete saved meal "' + m.n + '"?')) { var l = load(MEAL_KEY, []); l.splice(i, 1); store(MEAL_KEY, l); renderMeals(); }
     });
     mealsEl.appendChild(card);
   });
 }
-function escapeHtml(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
 
-/* ---------- meal builder ---------- */
-function renderBuilder(){
-  bListEl.innerHTML="";
-  if(building.length===0){
-    var e=document.createElement("div"); e.className="b-empty";
-    e.textContent="No ingredients yet. Use ＋ on a food below, or ＋ Add to meal for your own.";
+/* ---------- meal builder (unchanged behavior) ---------- */
+function renderBuilder() {
+  bListEl.innerHTML = "";
+  var b = state.building;
+  if (b.length === 0) {
+    var e = document.createElement("div"); e.className = "b-empty";
+    e.textContent = "No ingredients yet. Use ＋ on a food below, or ＋ Add to meal for your own.";
     bListEl.appendChild(e);
   } else {
-    building.forEach(function(f,i){
-      var row=document.createElement("div"); row.className="b-item";
-      row.innerHTML='<div class="bn"></div><div class="bm"></div><button class="brm">×</button>';
-      row.querySelector(".bn").textContent=f.n;
-      row.querySelector(".bm").textContent=f.c+" cal · "+f.p+"g";
-      row.querySelector(".brm").addEventListener("click",function(){ building.splice(i,1); renderBuilder(); });
+    b.forEach(function (f, i) {
+      var row = document.createElement("div"); row.className = "b-item";
+      row.innerHTML = '<div class="bn"></div><div class="bm"></div><button class="brm">×</button>';
+      row.querySelector(".bn").textContent = f.n;
+      row.querySelector(".bm").textContent = f.c + " cal · " + f.p + "g";
+      row.querySelector(".brm").addEventListener("click", function () { b.splice(i, 1); renderBuilder(); });
       bListEl.appendChild(row);
     });
   }
-  var c=0,p=0; building.forEach(function(f){ c+=f.c; p+=f.p; });
-  document.getElementById("bTotal").innerHTML="Total: <b>"+c.toLocaleString()+" cal · "+Math.round(p)+"g protein</b>";
-  var name=document.getElementById("bName").value.trim();
-  document.getElementById("bSave").disabled=(building.length===0 || !name);
+  var c = 0, p = 0; b.forEach(function (f) { c += f.c; p += f.p; });
+  $("bTotal").innerHTML = "Total: <b>" + c.toLocaleString() + " cal · " + Math.round(p) + "g protein</b>";
+  $("bSave").disabled = (b.length === 0 || !$("bName").value.trim());
 }
-function addToBuild(name,cal,pro){
-  building.push({ n:name, c:Math.round(cal), p:Math.round(pro) });
-  document.getElementById("builder").classList.add("open");
+function addToBuild(name, cal, pro) {
+  state.building.push({ n: name, c: Math.round(cal), p: Math.round(pro) });
+  $("builder").classList.add("open");
   renderBuilder();
 }
-document.getElementById("builderHead").addEventListener("click",function(){ document.getElementById("builder").classList.toggle("open"); });
-document.getElementById("bName").addEventListener("input",renderBuilder);
-document.getElementById("bSave").addEventListener("click",function(){
-  var name=document.getElementById("bName").value.trim();
-  if(building.length===0 || !name) return;
-  var meals=load(MEAL_KEY);
-  meals.push({ n:name, items: building.slice() }); // store the ingredient list
-  store(MEAL_KEY,meals);
-  building=[]; document.getElementById("bName").value="";
+$("builderHead").addEventListener("click", function () { $("builder").classList.toggle("open"); });
+$("bName").addEventListener("input", renderBuilder);
+$("bSave").addEventListener("click", function () {
+  var name = $("bName").value.trim();
+  if (state.building.length === 0 || !name) return;
+  var meals = load(MEAL_KEY, []);
+  meals.push({ n: name, items: state.building.slice() });
+  store(MEAL_KEY, meals);
+  state.building = []; $("bName").value = "";
   renderBuilder(); renderMeals();
 });
 
-/* ---------- food picker ---------- */
-function renderFoods(filter){
-  foodsEl.innerHTML="";
-  var f=(filter||"").toLowerCase();
-  FOODS.filter(function(x){ return x[0].toLowerCase().indexOf(f)!==-1; }).forEach(function(x){
-    var b=document.createElement("div"); b.className="food";
-    b.innerHTML='<div class="in"><div class="nm"></div><div class="mac"></div></div>'
-      +'<div class="acts"><button class="fbtn build" title="Add to meal">＋</button><button class="fbtn add" title="Add to today">✓</button></div>';
-    b.querySelector(".nm").textContent=x[0];
-    b.querySelector(".mac").innerHTML=x[1].toLocaleString()+" cal · <b>"+x[2]+"g protein</b>";
-    b.querySelector(".add").addEventListener("click",function(){ addToLog(x[0],x[1],x[2]); });
-    b.querySelector(".build").addEventListener("click",function(){ addToBuild(x[0],x[1],x[2]); });
+/* ---------- food picker (built-in list) ---------- */
+function renderFoods(filter) {
+  foodsEl.innerHTML = "";
+  var f = (filter || "").toLowerCase();
+  FOODS.filter(function (x) { return x[0].toLowerCase().indexOf(f) !== -1; }).forEach(function (x) {
+    var b = document.createElement("div"); b.className = "food";
+    b.innerHTML = '<div class="in"><div class="nm"></div><div class="mac"></div></div>'
+      + '<div class="acts"><button class="fbtn build" title="Add to meal">＋</button><button class="fbtn add" title="Add to this day">✓</button></div>';
+    b.querySelector(".nm").textContent = x[0];
+    b.querySelector(".mac").innerHTML = x[1].toLocaleString() + " cal · <b>" + x[2] + "g protein</b>";
+    b.querySelector(".add").addEventListener("click", function () { addFood(x[0], x[1], x[2], "builtin"); });
+    b.querySelector(".build").addEventListener("click", function () { addToBuild(x[0], x[1], x[2]); });
     foodsEl.appendChild(b);
   });
 }
-document.getElementById("search").addEventListener("input",function(e){ renderFoods(e.target.value); });
+$("search").addEventListener("input", function (e) { renderFoods(e.target.value); $("usdaBox").classList.add("hidden"); });
 
-/* ---------- custom ---------- */
-function readCustom(){
-  var n=document.getElementById("cName").value.trim();
-  var c=parseFloat(document.getElementById("cCal").value);
-  var p=parseFloat(document.getElementById("cPro").value);
-  if(!n || isNaN(c)) return null;
-  return { n:n, c:Math.round(c), p:isNaN(p)?0:Math.round(p) };
+/* ---------- USDA search (server-side; key never reaches the browser) ---------- */
+function usdaSearch() {
+  var q = $("search").value.trim();
+  if (q.length < 2) { setStatus("Type at least 2 letters, then search USDA."); return; }
+  if (!TOKEN) { setStatus("USDA search needs your personal link from Coach TreMayne."); return; }
+  if (!navigator.onLine) { setStatus("You're offline. USDA search needs a connection."); return; }
+  setStatus("Searching USDA…");
+  fetch(API_BASE + "/food/usda?c=" + encodeURIComponent(TOKEN) + "&q=" + encodeURIComponent(q))
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (!x.ok || !x.j.ok) {
+        var m = x.j && x.j.error === "rate_limited" ? "USDA is busy right now. Try again in a minute." : "USDA search is unavailable right now.";
+        setStatus(m); return;
+      }
+      state.usda = x.j.results || [];
+      setStatus(state.usda.length ? "" : "No USDA matches. Try a simpler word.");
+      renderUsda(q);
+    })
+    .catch(function () { setStatus("USDA search is unavailable right now."); });
 }
-function clearCustom(){ document.getElementById("cName").value=""; document.getElementById("cCal").value=""; document.getElementById("cPro").value=""; }
-document.getElementById("addCustom").addEventListener("click",function(){ var f=readCustom(); if(!f) return; addToLog(f.n,f.c,f.p); clearCustom(); });
-document.getElementById("addCustomBuild").addEventListener("click",function(){ var f=readCustom(); if(!f) return; addToBuild(f.n,f.c,f.p); clearCustom(); });
+function renderUsda(q) {
+  var box = $("usdaBox"), list = $("usdaList");
+  box.classList.remove("hidden");
+  $("usdaQ").textContent = "USDA results for “" + q + "”. Enter an amount, then add.";
+  list.innerHTML = "";
+  state.usda.forEach(function (f, i) {
+    var row = document.createElement("div"); row.className = "food"; row.style.display = "block";
+    var sub = (f.brand ? f.brand + " · " : "") + (f.data_type || "USDA");
+    row.innerHTML = '<div class="nm"></div><div class="mac"></div>'
+      + '<div class="usda-row"><input type="number" inputmode="decimal" min="0.01" step="any" value="' + (f.serving ? 1 : 100) + '" />'
+      + '<select><option value="serving"' + (f.serving ? ' selected' : '') + '>serving</option><option value="g"' + (f.serving ? '' : ' selected') + '>g</option><option value="oz">oz</option></select>'
+      + '<button class="btn">Add</button></div>';
+    row.querySelector(".nm").textContent = f.name;
+    row.querySelector(".mac").textContent = sub + " · per 100 g: " + f.per_100g.calories + " cal, " + f.per_100g.protein_g + "g protein" + (f.serving ? " · serving " + f.serving.label : "");
+    row.querySelector(".btn").addEventListener("click", function () {
+      var qty = parseFloat(row.querySelector("input").value);
+      var unit = row.querySelector("select").value;
+      if (!(qty > 0)) { setStatus("Enter an amount above zero."); return; }
+      var pick = FoodCore.fromUsda(f, qty, unit);
+      if (!pick) { setStatus("That unit needs a serving size. Use g or oz for this food."); return; }
+      addFood(pick.name, pick.calories, pick.protein_g, "usda", f.fdc_id, pick.qty, pick.unit);
+      setStatus("Added " + pick.name + ".");
+    });
+    list.appendChild(row);
+  });
+}
+$("usdaSearch").addEventListener("click", usdaSearch);
 
-/* ---------- new day ---------- */
-document.getElementById("newday").addEventListener("click",function(){
-  if(confirm("Clear today's log and start fresh?")){ store(LOG_KEY,[]); render(); }
+/* ---------- custom entries (unchanged inputs) ---------- */
+function readCustom() {
+  var n = $("cName").value.trim();
+  var c = parseFloat($("cCal").value);
+  var p = parseFloat($("cPro").value);
+  if (!n || isNaN(c)) return null;
+  return { n: n, c: Math.round(c), p: isNaN(p) ? 0 : Math.round(p) };
+}
+function clearCustom() { $("cName").value = ""; $("cCal").value = ""; $("cPro").value = ""; }
+$("addCustom").addEventListener("click", function () { var f = readCustom(); if (!f) return; addFood(f.n, f.c, f.p, "custom"); clearCustom(); });
+$("addCustomBuild").addEventListener("click", function () { var f = readCustom(); if (!f) return; addToBuild(f.n, f.c, f.p); clearCustom(); });
+
+/* ---------- server sync ---------- */
+var syncTimer = null, syncing = false;
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 400);
+}
+function syncNow() {
+  if (!TOKEN || !state.consent || syncing || !navigator.onLine) { renderConsentAndImport(); return Promise.resolve(); }
+  var pending = outbox();
+  if (pending.length === 0) return pullEntries();
+  syncing = true;
+  setStatus("Saving to your coach's dashboard…");
+  var batches = FoodCore.batches(pending, 200), chain = Promise.resolve(), rejectedAll = [];
+  batches.forEach(function (batch) {
+    chain = chain.then(function () {
+      return fetch(API_BASE + "/food/sync?c=" + encodeURIComponent(TOKEN), {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ entries: batch })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (x.ok && x.j.ok) {
+            var s = FoodCore.settle(outbox(), x.j);
+            store(OUTBOX_KEY, s.outbox);
+            rejectedAll = rejectedAll.concat(s.rejected);
+          } else if (x.j && x.j.error === "consent_required") {
+            state.consent = false; throw new Error("consent");
+          } else {
+            throw new Error("server");
+          }
+        });
+    });
+  });
+  return chain.then(function () {
+    syncing = false;
+    setStatus(rejectedAll.length ? rejectedAll.length + " entr" + (rejectedAll.length === 1 ? "y" : "ies") + " could not be saved and were skipped." : "Saved.");
+    return pullEntries();
+  }).catch(function (err) {
+    syncing = false;
+    setStatus(err.message === "consent" ? "" : "Saved on this phone. Will sync when you're back online.");
+    renderConsentAndImport();
+  });
+}
+function pullEntries() {
+  if (!TOKEN || !state.consent || !navigator.onLine) return Promise.resolve();
+  var end = FoodCore.localIso(), start = FoodCore.shiftIso(end, -29);
+  return fetch(API_BASE + "/food/entries?c=" + encodeURIComponent(TOKEN) + "&start=" + start + "&end=" + end)
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (!x.ok || !x.j.ok) return;
+      var pendingIds = {};
+      outbox().forEach(function (e) { pendingIds[e.id] = true; });
+      var incoming = (x.j.entries || []).filter(function (e) { return !pendingIds[e.id]; });
+      incoming = incoming.map(function (e) { return { id: e.id, log_date: e.log_date, name: e.name, qty: e.qty, unit: e.unit, calories: e.calories, protein_g: e.protein_g, source: e.source, fdc_id: e.fdc_id, updated_at: e.updated_at }; });
+      saveEntries(FoodCore.mergeById(allEntries(), incoming));
+      state.targets = x.j.targets || null;
+      render();
+    })
+    .catch(function () {});
+}
+
+/* ---------- consent ---------- */
+function loadConsent() {
+  if (!TOKEN) { state.consent = false; renderConsentAndImport(); return Promise.resolve(); }
+  return fetch(API_BASE + "/food/consent?c=" + encodeURIComponent(TOKEN))
+    .then(function (r) { return r.json(); })
+    .then(function (j) { state.consent = !!(j && j.ok && j.granted); renderConsentAndImport(); })
+    .catch(function () { state.consent = false; renderConsentAndImport(); })
+    .then(function () { if (state.consent) return syncNow(); });
+}
+function setConsent(granted) {
+  return fetch(API_BASE + "/food/consent?c=" + encodeURIComponent(TOKEN), {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(granted ? { granted: true, version: CONSENT_VERSION } : { granted: false })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok) throw new Error("consent");
+    state.consent = granted;
+    renderConsentAndImport();
+    return granted ? syncNow() : null;
+  });
+}
+$("consentYes").addEventListener("click", function () {
+  setStatus("Turning on sync…");
+  setConsent(true).then(function () { setStatus("Sync is on."); }).catch(function () { setStatus("Could not turn on sync. Your log is still saved on this phone."); });
+});
+$("consentNo").addEventListener("click", function () { store("ctmayne_food_declined_v2", 1); renderConsentAndImport(); });
+
+/* ---------- one-time legacy import (V1 list) ---------- */
+function renderConsentAndImport() {
+  var needConsent = !!TOKEN && state.consent === false && !load("ctmayne_food_declined_v2", 0);
+  $("consentBox").classList.toggle("hidden", !needConsent);
+  var legacy = load(LEGACY_KEY, []);
+  var show = legacy.length > 0 && !load(IMPORT_KEY, 0);
+  $("importBox").classList.toggle("hidden", !show);
+  if (show) {
+    $("importMsg").textContent = "Found " + legacy.length + " item" + (legacy.length === 1 ? "" : "s") + " from the old tracker.";
+    if (!$("importDate").value) $("importDate").value = state.day;
+  }
+}
+$("importGo").addEventListener("click", function () {
+  var iso = $("importDate").value;
+  if (!FoodCore.isIso(iso)) { setStatus("Pick the day first."); return; }
+  var legacy = load(LEGACY_KEY, []);
+  var items = FoodCore.importLegacy(legacy, iso, new Date().toISOString());
+  var list = allEntries(), ob = outbox();
+  items.forEach(function (e) { list = FoodCore.mergeById(list, [e]); ob = FoodCore.outboxPut(ob, e); });
+  saveEntries(list); store(OUTBOX_KEY, ob);
+  store(IMPORT_KEY, 1);
+  state.day = iso;
+  render();
+  setStatus("Imported " + items.length + " item" + (items.length === 1 ? "" : "s") + " to " + iso + ".");
+  scheduleSync();
+});
+$("importSkip").addEventListener("click", function () { store(IMPORT_KEY, 1); renderConsentAndImport(); });
+
+/* ---------- delete all food data (server + this phone's food log; saved meals stay) ---------- */
+$("deleteData").addEventListener("click", function () {
+  if (!confirm("Delete all food entries? This removes them from this phone and from your coach's view, and turns off server sync. Saved meals are not affected. This cannot be undone.")) return;
+  var finish = function () {
+    saveEntries([]); store(OUTBOX_KEY, []); state.targets = null; state.consent = false;
+    store("ctmayne_food_declined_v2", 1);
+    setStatus("All food entries deleted."); render();
+  };
+  if (!TOKEN || !navigator.onLine) {
+    if (TOKEN) { setStatus("Go online to delete your server data, then try again."); return; }
+    return finish();
+  }
+  fetch(API_BASE + "/food/data?c=" + encodeURIComponent(TOKEN), { method: "DELETE" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j || !j.ok) throw new Error("x"); finish(); })
+    .catch(function () { setStatus("Could not delete server data. Nothing was removed; try again online."); });
 });
 
+/* ---------- connectivity ---------- */
+window.addEventListener("online", function () { if (TOKEN) { loadConsent(); } });
+
 /* ---------- one-time example meal (new phones only) ---------- */
-function seedExample(){
-  var SEED_FLAG="ctmayne_seeded_v1";
-  if(localStorage.getItem(SEED_FLAG)) return;      // already seeded once — never again
-  try{ localStorage.setItem(SEED_FLAG,"1"); }catch(e){}
-  var meals=load(MEAL_KEY);
-  if(meals.length>0) return;                        // client already has meals — don't touch
-  meals.push({ n:"Loaded Burger (example)", items:[
-    {n:"Hamburger patty (1, ~4 oz)", c:240, p:21},
-    {n:"Cheese slice, American (1)", c:60, p:3},
-    {n:"Lettuce, shredded (1 cup)", c:5, p:0},
-    {n:"Tomato, sliced (1 medium)", c:22, p:1}
-  ]});
-  store(MEAL_KEY,meals);
+function seedExample() {
+  var SEED_FLAG = "ctmayne_seeded_v1";
+  if (localStorage.getItem(SEED_FLAG)) return;
+  try { localStorage.setItem(SEED_FLAG, "1"); } catch (e) {}
+  var meals = load(MEAL_KEY, []);
+  if (meals.length > 0) return;
+  meals.push({ n: "Loaded Burger (example)", items: [
+    { n: "Hamburger patty (1, ~4 oz)", c: 240, p: 21 },
+    { n: "Cheese slice, American (1)", c: 60, p: 3 },
+    { n: "Lettuce, shredded (1 cup)", c: 5, p: 0 },
+    { n: "Tomato, sliced (1 medium)", c: 22, p: 1 }
+  ] });
+  store(MEAL_KEY, meals);
 }
 seedExample();
 
 renderFoods(""); render(); renderMeals(); renderBuilder();
+loadConsent();
+if (!TOKEN) setStatus("Offline-only mode: open your personal link from Coach TreMayne to sync.");
 </script>
 </body>
 </html>

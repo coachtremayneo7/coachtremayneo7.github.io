@@ -248,6 +248,9 @@ var trackParam = (params.get("track") || "").trim();
 var nutQs = "?c=" + encodeURIComponent(c) + (trackParam ? "&track=" + encodeURIComponent(trackParam) : "");
 upgrade("meal", "/meal-plan.html" + nutQs, "See your meal plan");
 upgrade("grocery", "/grocery.html" + nutQs, "Your shopping list");
+// Food Tracker keeps its real link; with the personal token it also gets ?c= so it can sync.
+var foodLink = document.querySelector('a[aria-label="Food Tracker"]');
+if (foodLink) foodLink.setAttribute("href", "/food-tracker.html" + nutQs);
 
 // Direct text line — brand-agnostic, token only. The number is NOT in this page;
 // checkin-api returns it only if the token belongs to a real client.
