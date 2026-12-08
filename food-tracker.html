@@ -156,9 +156,8 @@
   <div class="wrap">
     <p class="eyebrow">Coaching tool</p>
     <h1>Food Tracker</h1>
-    <p class="lede">Log what you eat for any day. Your history stays with you until you delete it. Saved meals stay on this phone. Logging works offline and syncs when you are back online.</p>
+    <p class="lede">Log what you eat for any day. Logging works offline and syncs when you are back online. You choose whether a copy is saved to the coaching server and whether your coach can see the last 30 days.</p>
 
-    <!-- DAY PICKER -->
     <div class="daybar">
       <button id="prevDay" aria-label="Previous day">‹</button>
       <input id="dayPick" type="date" aria-label="Log date" />
@@ -172,18 +171,23 @@
     </div>
     <div class="status" id="status"></div>
 
-    <!-- CONSENT (server sync and coach sharing are opt-in) -->
-    <div class="card-box hidden" id="consentBox">
-      <p><b>Save your food log to your coach's dashboard?</b> If you turn this on, your entries are stored on the coaching server so you can see your history on any device, and your coach can view the last 30 days. You can turn this off or delete everything at any time below. Without this, your log stays on this phone only.</p>
+    <div class="card-box hidden" id="storageBox">
+      <p><b>Save a copy of your food log on the coaching server?</b> This lets you see your history on any device. Without it, your log stays on this phone only.</p>
       <div class="row-btns">
-        <button class="btn" id="consentYes">Turn on server sync</button>
-        <button class="btn ghost" id="consentNo">Keep it on this phone</button>
+        <button class="btn" id="storageOn">Turn on server saving</button>
+        <button class="btn ghost" id="storageDecline">Keep it on this phone</button>
       </div>
     </div>
 
-    <!-- LEGACY IMPORT (one time, date chosen by you) -->
+    <div class="card-box hidden" id="shareBox">
+      <p><b>Let your coach see the last 30 days?</b> Your coach can view food entries and totals for the last 30 days only. Turn this off any time. Your data is kept.</p>
+      <div class="row-btns">
+        <button class="btn" id="shareOn">Let my coach see it</button>
+      </div>
+    </div>
+
     <div class="card-box hidden" id="importBox">
-      <p><b id="importMsg"></b> Choose the day these foods belong to, then import them. Your old list is kept untouched.</p>
+      <p><b id="importMsg"></b> Choose the day these foods belong to. They will be moved into your log and removed from the old list so they are not imported twice.</p>
       <div class="row-btns">
         <input id="importDate" type="date" />
         <button class="btn" id="importGo">Import to this day</button>
@@ -194,11 +198,9 @@
     <div class="section-label">Log for <span id="logDayLabel" class="hint"></span></div>
     <div class="log" id="log"></div>
 
-    <!-- SAVED MEALS -->
     <div class="section-label">My meals <span class="hint">tap ✓ to add · tap ▾ to see ingredients</span></div>
     <div class="meals" id="meals"></div>
 
-    <!-- MEAL BUILDER -->
     <div class="builder" id="builder">
       <button class="builder-head" id="builderHead">
         <span>+ Build a meal to save (e.g. "Taco bowl")</span>
@@ -213,15 +215,14 @@
       </div>
     </div>
 
-    <!-- ADD CUSTOM -->
     <div class="section-label">Add your own</div>
     <div class="custom">
       <div class="custom-h">Not on the list? Punch it in:</div>
       <div class="crow">
-        <input id="cName" type="text" placeholder="Food name (e.g. protein bar)" />
+        <input id="cName" type="text" maxlength="120" placeholder="Food name (e.g. protein bar)" />
         <div class="two">
-          <input id="cCal" type="number" inputmode="numeric" placeholder="Calories" />
-          <input id="cPro" type="number" inputmode="numeric" placeholder="Protein (g)" />
+          <input id="cCal" type="number" inputmode="numeric" min="0" max="5000" placeholder="Calories" />
+          <input id="cPro" type="number" inputmode="decimal" min="0" max="500" placeholder="Protein (g)" />
         </div>
       </div>
       <div class="add-btns">
@@ -230,7 +231,6 @@
       </div>
     </div>
 
-    <!-- FOOD PICKER -->
     <div class="section-label">Tap to add</div>
     <input class="search" id="search" type="text" placeholder="Search foods…" />
     <div class="foods" id="foods"></div>
@@ -242,10 +242,10 @@
       <button class="btn ghost" id="usdaSearch">Search USDA (branded and generic foods)</button>
     </div>
 
-    <!-- DATA CONTROLS -->
     <div class="section-label">Your data</div>
-    <div class="card-box">
-      <p>Entries are kept until you delete them. To remove all food entries and turn off server sync, use the button below. Saved meals on this phone are not affected.</p>
+    <div class="card-box" id="dataBox">
+      <p>Stopping server saving or coach sharing keeps your entries. Deleting removes every food entry from this phone, from the server, and from your coach's view, and clears the old list. Saved meals on this phone are not changed.</p>
+      <div class="row-btns" id="dataCtl"></div>
       <div class="row-btns">
         <button class="btn danger" id="deleteData">Delete my food data</button>
       </div>
@@ -255,13 +255,12 @@
     <footer>Built by Coach TreMayne</footer>
   </div>
 
-  <!-- EDIT ENTRY MODAL -->
   <div class="modal hidden" id="editModal">
     <div class="modal-card">
       <h2>Edit entry</h2>
-      <input id="eName" type="text" placeholder="Name" />
-      <input id="eCal" type="number" inputmode="numeric" placeholder="Calories" />
-      <input id="eCalPro" type="number" inputmode="decimal" placeholder="Protein (g)" />
+      <input id="eName" type="text" maxlength="120" placeholder="Name" />
+      <input id="eCal" type="number" inputmode="numeric" min="0" max="5000" placeholder="Calories" />
+      <input id="eCalPro" type="number" inputmode="decimal" min="0" max="500" placeholder="Protein (g)" />
       <div class="row-btns">
         <button class="btn" id="eSave">Save</button>
         <button class="btn ghost" id="eCancel">Cancel</button>
@@ -271,6 +270,7 @@
 
 <script src="food-core.js"></script>
 <script>
+
 /* ===================================================================
    FOOD LIST — add / edit anytime. Format: [ "Name (portion)", calories, protein_g ]
 =================================================================== */
@@ -344,61 +344,74 @@ var FOODS = [
 ];
 
 /* ===================================================================
-   CONFIG — API_BASE points at the coaching API. The client token comes
-   from the ?c= link Coach sent. Without it the page works offline only.
+   CONFIG — API_BASE is the coaching API. TOKEN comes from the ?c= link
+   Coach sent. Without it the page works on this phone only.
 =================================================================== */
 var API_BASE = "https://checkin-api.quantumflexpt.workers.dev";
 var TOKEN = (new URLSearchParams(location.search).get("c") || "").trim();
-
-var STORE_KEY  = "ctmayne_food_v2";         // { entries: [...] } incl. tombstones, this device
-var OUTBOX_KEY = "ctmayne_food_outbox_v2";  // entries not yet confirmed by the server
-var LEGACY_KEY = "ctmayne_food_log_v1";     // V1 today-list, read once for import, never deleted
-var IMPORT_KEY = "ctmayne_food_imported_v2";
-var MEAL_KEY   = "ctmayne_meals_v2";        // meals store their ingredients (unchanged)
 var CONSENT_VERSION = "2026-12";
+
+// Everything about one client lives under one namespace, so a shared browser never mixes clients.
+var NS = FoodCore.namespaceFor(TOKEN);
+var DATA_KEY = "ctmayne_food_v2:" + NS;        // { epoch, entries, outbox }
+var IMPORT_KEY = "ctmayne_food_imported_v2:" + NS;
+var DECLINE_KEY = "ctmayne_food_declined_v2:" + NS;
+var LEGACY_KEY = "ctmayne_food_log_v1";        // V1 device-wide list; moved into a log once, then removed
+var MEAL_KEY = "ctmayne_meals_v2";             // saved meals stay on this phone (device-level by design)
 
 var $ = function (id) { return document.getElementById(id); };
 var logEl = $("log"), foodsEl = $("foods"), mealsEl = $("meals"), bListEl = $("bList");
-var state = { day: FoodCore.localIso(), targets: null, consent: null, building: [], editId: null, usda: [] };
 
 function load(k, fallback) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fallback : v; } catch (e) { return fallback; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-function allEntries() { return load(STORE_KEY, { entries: [] }).entries; }
-function saveEntries(list) { store(STORE_KEY, { entries: list }); }
-function outbox() { return load(OUTBOX_KEY, []); }
-function setStatus(t) { $("status").textContent = t || ""; }
+function removeKey(k) { try { localStorage.removeItem(k); } catch (e) {} }
 function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function setStatus(t) { $("status").textContent = t || ""; }
 
-/* ---------- write path: every change goes local first, then the outbox ---------- */
+var data = load(DATA_KEY, null) || { epoch: "", entries: [], outbox: [] };
+function saveData() { store(DATA_KEY, data); }
+
+// state.gen changes whenever local data is wiped. Async results from an older generation are discarded.
+var state = {
+  day: FoodCore.localIso(), targets: null, gen: 0,
+  consent: { storage: null, sharing: false },
+  building: [], editId: null, usda: []
+};
+
+var ERR = {
+  bad_name: "Name is required, up to 120 characters.",
+  bad_qty: "Amount must be between 0.01 and 10000.",
+  bad_unit: "Pick a valid unit.",
+  bad_calories: "Calories must be between 0 and 5000.",
+  bad_protein: "Protein must be between 0 and 500 g.",
+  bad_date: "That date is not valid.",
+  bad_source: "Unknown food source.",
+  bad_fdc_id: "Unknown USDA item.",
+  bad_id: "Internal id error. Refresh the page."
+};
+
+/* ---------- write path: local first, then the outbox ---------- */
 function writeEntry(entry) {
-  var list = FoodCore.mergeById(allEntries(), [entry]);
-  saveEntries(list);
-  store(OUTBOX_KEY, FoodCore.outboxPut(outbox(), entry));
+  data.entries = FoodCore.mergeById(data.entries, [entry]);
+  data.outbox = FoodCore.outboxPut(data.outbox, entry);
+  saveData();
   scheduleSync();
 }
+// Returns true when stored. Invalid input is refused with a message and nothing is written.
 function addFood(name, cal, pro, source, fdcId, qty, unit) {
-  writeEntry(FoodCore.makeEntry({
+  var e = FoodCore.makeEntry({
     log_date: state.day, name: name, qty: qty || 1, unit: unit || "serving",
-    calories: cal, protein_g: pro, source: source || "builtin", fdc_id: fdcId || null
-  }, new Date().toISOString()));
+    calories: cal, protein_g: pro, source: source || "builtin", fdc_id: fdcId || null, epoch: data.epoch
+  }, new Date().toISOString());
+  var err = FoodCore.validateEntry(e);
+  if (err) { setStatus(ERR[err] || "That entry is not valid."); return false; }
+  writeEntry(e);
   render();
+  return true;
 }
 function removeEntry(e) {
-  var t = FoodCore.tombstone(e, new Date().toISOString());
-  writeEntry(t);
+  writeEntry(FoodCore.tombstone(e, new Date().toISOString(), data.epoch));
   render();
-}
-function saveEdit() {
-  var cur = allEntries().filter(function (x) { return x.id === state.editId; })[0];
-  if (!cur) return closeEdit();
-  var name = $("eName").value.trim();
-  var cal = parseFloat($("eCal").value), pro = parseFloat($("eCalPro").value);
-  if (!name || isNaN(cal) || cal < 0) return;
-  writeEntry(FoodCore.makeEntry({
-    id: cur.id, log_date: cur.log_date, name: name, qty: cur.qty, unit: cur.unit,
-    calories: cal, protein_g: isNaN(pro) ? 0 : pro, source: cur.source, fdc_id: cur.fdc_id
-  }, new Date().toISOString()));
-  closeEdit(); render();
 }
 function openEdit(e) {
   state.editId = e.id;
@@ -406,10 +419,23 @@ function openEdit(e) {
   $("editModal").classList.remove("hidden");
 }
 function closeEdit() { state.editId = null; $("editModal").classList.add("hidden"); }
+function saveEdit() {
+  var cur = data.entries.filter(function (x) { return x.id === state.editId && !x.deleted; })[0];
+  if (!cur) return closeEdit();
+  var e = FoodCore.makeEntry({
+    id: cur.id, log_date: cur.log_date, name: $("eName").value, qty: cur.qty, unit: cur.unit,
+    calories: parseFloat($("eCal").value), protein_g: parseFloat($("eCalPro").value) || 0,
+    source: cur.source, fdc_id: cur.fdc_id, epoch: data.epoch
+  }, new Date().toISOString());
+  var err = FoodCore.validateEntry(e);
+  if (err) { setStatus(ERR[err] || "That entry is not valid."); return; }
+  writeEntry(e);
+  closeEdit(); render();
+}
 
-/* ---------- render: the selected day ---------- */
+/* ---------- render ---------- */
 function render() {
-  var day = FoodCore.dayEntries(allEntries(), state.day);
+  var day = FoodCore.dayEntries(data.entries, state.day);
   var t = FoodCore.totals(day);
   $("tCal").textContent = t.calories.toLocaleString();
   $("tPro").textContent = Math.round(t.protein_g) + "g";
@@ -433,11 +459,16 @@ function render() {
     row.querySelector(".rm").addEventListener("click", function () { removeEntry(e); });
     logEl.appendChild(row);
   });
-  renderConsentAndImport();
+  renderConsent();
 }
 
-/* ---------- day navigation (non-destructive) ---------- */
-function setDay(iso) { if (FoodCore.isIso(iso)) { state.day = iso; render(); if (TOKEN) pullEntries(); } }
+/* ---------- day navigation; a past date is fetched from the server if it is not on this phone ---------- */
+function setDay(iso) {
+  if (!FoodCore.isIso(iso)) return;
+  state.day = iso;
+  render();
+  if (state.consent.storage) pullRange(iso, iso);
+}
 $("prevDay").addEventListener("click", function () { setDay(FoodCore.shiftIso(state.day, -1)); });
 $("nextDay").addEventListener("click", function () { setDay(FoodCore.shiftIso(state.day, 1)); });
 $("goToday").addEventListener("click", function () { setDay(FoodCore.localIso()); });
@@ -446,7 +477,7 @@ $("editModal").addEventListener("click", function (e) { if (e.target.id === "edi
 $("eCancel").addEventListener("click", closeEdit);
 $("eSave").addEventListener("click", saveEdit);
 
-/* ---------- saved meals (unchanged behavior, now logs to the selected day) ---------- */
+/* ---------- saved meals (unchanged behavior) ---------- */
 function mealTotals(m) { var c = 0, p = 0; m.items.forEach(function (f) { c += f.c; p += f.p; }); return { c: c, p: p }; }
 function renderMeals() {
   var meals = load(MEAL_KEY, []);
@@ -471,7 +502,10 @@ function renderMeals() {
       + '<div class="meal-ings">' + ings + '<div><button class="mdel">Delete this meal</button></div></div>';
     card.querySelector(".mn").textContent = m.n;
     card.querySelector(".meal-add").addEventListener("click", function () {
-      m.items.forEach(function (f) { addFood(f.n, f.c, f.p, "custom"); });
+      for (var k = 0; k < m.items.length; k++) {
+        var f = m.items[k];
+        if (!addFood(f.n, f.c, f.p, "custom")) break;
+      }
     });
     card.querySelector(".meal-toggle").addEventListener("click", function () { card.classList.toggle("open"); });
     card.querySelector(".mdel").addEventListener("click", function () {
@@ -520,7 +554,7 @@ $("bSave").addEventListener("click", function () {
   renderBuilder(); renderMeals();
 });
 
-/* ---------- food picker (built-in list) ---------- */
+/* ---------- built-in food list ---------- */
 function renderFoods(filter) {
   foodsEl.innerHTML = "";
   var f = (filter || "").toLowerCase();
@@ -537,10 +571,10 @@ function renderFoods(filter) {
 }
 $("search").addEventListener("input", function (e) { renderFoods(e.target.value); $("usdaBox").classList.add("hidden"); });
 
-/* ---------- USDA search (server-side; key never reaches the browser) ---------- */
+/* ---------- USDA search (server-side; the key never reaches the browser) ---------- */
 function usdaSearch() {
   var q = $("search").value.trim();
-  if (q.length < 2) { setStatus("Type at least 2 letters, then search USDA."); return; }
+  if (q.length < 2 || q.length > 80) { setStatus("Type 2 to 80 characters, then search USDA."); return; }
   if (!TOKEN) { setStatus("USDA search needs your personal link from Coach TreMayne."); return; }
   if (!navigator.onLine) { setStatus("You're offline. USDA search needs a connection."); return; }
   setStatus("Searching USDA…");
@@ -548,8 +582,8 @@ function usdaSearch() {
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
     .then(function (x) {
       if (!x.ok || !x.j.ok) {
-        var m = x.j && x.j.error === "rate_limited" ? "USDA is busy right now. Try again in a minute." : "USDA search is unavailable right now.";
-        setStatus(m); return;
+        setStatus(x.j && x.j.error === "rate_limited" ? "USDA is busy right now. Try again in a minute." : "USDA search is unavailable right now.");
+        return;
       }
       state.usda = x.j.results || [];
       setStatus(state.usda.length ? "" : "No USDA matches. Try a simpler word.");
@@ -558,11 +592,11 @@ function usdaSearch() {
     .catch(function () { setStatus("USDA search is unavailable right now."); });
 }
 function renderUsda(q) {
-  var box = $("usdaBox"), list = $("usdaList");
-  box.classList.remove("hidden");
+  var list = $("usdaList");
+  $("usdaBox").classList.remove("hidden");
   $("usdaQ").textContent = "USDA results for “" + q + "”. Enter an amount, then add.";
   list.innerHTML = "";
-  state.usda.forEach(function (f, i) {
+  state.usda.forEach(function (f) {
     var row = document.createElement("div"); row.className = "food"; row.style.display = "block";
     var sub = (f.brand ? f.brand + " · " : "") + (f.data_type || "USDA");
     row.innerHTML = '<div class="nm"></div><div class="mac"></div>'
@@ -577,121 +611,202 @@ function renderUsda(q) {
       if (!(qty > 0)) { setStatus("Enter an amount above zero."); return; }
       var pick = FoodCore.fromUsda(f, qty, unit);
       if (!pick) { setStatus("That unit needs a serving size. Use g or oz for this food."); return; }
-      addFood(pick.name, pick.calories, pick.protein_g, "usda", f.fdc_id, pick.qty, pick.unit);
-      setStatus("Added " + pick.name + ".");
+      if (addFood(pick.name, pick.calories, pick.protein_g, "usda", f.fdc_id, pick.qty, pick.unit)) setStatus("Added " + pick.name + ".");
     });
     list.appendChild(row);
   });
 }
 $("usdaSearch").addEventListener("click", usdaSearch);
 
-/* ---------- custom entries (unchanged inputs) ---------- */
-function readCustom() {
+/* ---------- custom entries ---------- */
+function customFields() {
   var n = $("cName").value.trim();
-  var c = parseFloat($("cCal").value);
-  var p = parseFloat($("cPro").value);
-  if (!n || isNaN(c)) return null;
-  return { n: n, c: Math.round(c), p: isNaN(p) ? 0 : Math.round(p) };
+  var c = $("cCal").value === "" ? NaN : parseFloat($("cCal").value);
+  var p = $("cPro").value === "" ? 0 : parseFloat($("cPro").value);
+  return { n: n, c: c, p: p };
 }
 function clearCustom() { $("cName").value = ""; $("cCal").value = ""; $("cPro").value = ""; }
-$("addCustom").addEventListener("click", function () { var f = readCustom(); if (!f) return; addFood(f.n, f.c, f.p, "custom"); clearCustom(); });
-$("addCustomBuild").addEventListener("click", function () { var f = readCustom(); if (!f) return; addToBuild(f.n, f.c, f.p); clearCustom(); });
+$("addCustom").addEventListener("click", function () {
+  var f = customFields();
+  if (!f.n || isNaN(f.c)) { setStatus("Enter a name and calories."); return; }
+  if (addFood(f.n, Math.round(f.c), Math.round(f.p), "custom")) clearCustom();
+});
+$("addCustomBuild").addEventListener("click", function () {
+  var f = customFields();
+  if (!f.n || isNaN(f.c)) { setStatus("Enter a name and calories."); return; }
+  if (f.c < 0 || f.c > 5000 || f.p < 0 || f.p > 500) { setStatus("Calories must be 0 to 5000 and protein 0 to 500."); return; }
+  addToBuild(f.n, Math.round(f.c), Math.round(f.p)); clearCustom();
+});
 
-/* ---------- server sync ---------- */
-var syncTimer = null, syncing = false;
-function scheduleSync() {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(syncNow, 400);
+/* ---------- server ---------- */
+// Adopts the server's purge epoch. A different epoch means a purge happened (here or on another device):
+// all local entries and queued writes are dropped. Returns true when it wiped data.
+function applyServerEpoch(serverEpoch) {
+  if (typeof serverEpoch !== "string") return false;
+  var r = FoodCore.reconcileEpoch(data, serverEpoch);
+  if (!r.changed) return false;
+  state.gen++;
+  data = r.data; saveData();
+  state.targets = null;
+  setStatus("Your food log was deleted from another device. This phone has been cleared to match.");
+  render();
+  return true;
 }
+
+var syncTimer = null, syncing = false;
+function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 400); }
+function canSync() { return !!TOKEN && !!state.consent.storage && navigator.onLine; }
+
 function syncNow() {
-  if (!TOKEN || !state.consent || syncing || !navigator.onLine) { renderConsentAndImport(); return Promise.resolve(); }
-  var pending = outbox();
-  if (pending.length === 0) return pullEntries();
+  if (!canSync() || syncing) return Promise.resolve();
+  if (data.outbox.length === 0) return pullRange(FoodCore.shiftIso(FoodCore.localIso(), -29), FoodCore.localIso());
   syncing = true;
-  setStatus("Saving to your coach's dashboard…");
-  var batches = FoodCore.batches(pending, 200), chain = Promise.resolve(), rejectedAll = [];
+  var gen = state.gen;
+  var batches = FoodCore.batches(data.outbox, 200);
+  var rejectedAll = 0;
+  setStatus("Saving…");
+  var chain = Promise.resolve();
   batches.forEach(function (batch) {
     chain = chain.then(function () {
+      if (gen !== state.gen) throw new Error("stale");
+      var sent = FoodCore.snapshot(batch);
       return fetch(API_BASE + "/food/sync?c=" + encodeURIComponent(TOKEN), {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ entries: batch })
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
+          if (gen !== state.gen) throw new Error("stale");
           if (x.ok && x.j.ok) {
-            var s = FoodCore.settle(outbox(), x.j);
-            store(OUTBOX_KEY, s.outbox);
-            rejectedAll = rejectedAll.concat(s.rejected);
-          } else if (x.j && x.j.error === "consent_required") {
-            state.consent = false; throw new Error("consent");
-          } else {
-            throw new Error("server");
+            var s = FoodCore.settle(data.outbox, x.j, sent);
+            data.outbox = s.outbox; saveData();
+            rejectedAll += s.rejected.length;
+            return;
           }
+          if (x.j && x.j.error === "stale_epoch") { throw new Error("epoch"); }
+          if (x.j && x.j.error === "consent_required") { state.consent.storage = false; throw new Error("consent"); }
+          throw new Error("server");
         });
     });
   });
   return chain.then(function () {
     syncing = false;
-    setStatus(rejectedAll.length ? rejectedAll.length + " entr" + (rejectedAll.length === 1 ? "y" : "ies") + " could not be saved and were skipped." : "Saved.");
-    return pullEntries();
+    if (rejectedAll) setStatus(rejectedAll + " entr" + (rejectedAll === 1 ? "y" : "ies") + " could not be saved and were skipped.");
+    else setStatus("Saved.");
+    if (data.outbox.length) scheduleSync();   // writes made during this request still need sending
+    return pullRange(FoodCore.shiftIso(FoodCore.localIso(), -29), FoodCore.localIso());
   }).catch(function (err) {
     syncing = false;
-    setStatus(err.message === "consent" ? "" : "Saved on this phone. Will sync when you're back online.");
-    renderConsentAndImport();
+    if (err.message === "stale") return;
+    if (err.message === "epoch") return loadConsent();
+    if (err.message === "consent") { renderConsent(); return; }
+    setStatus("Saved on this phone. It will sync when you're back online.");
   });
 }
-function pullEntries() {
-  if (!TOKEN || !state.consent || !navigator.onLine) return Promise.resolve();
-  var end = FoodCore.localIso(), start = FoodCore.shiftIso(end, -29);
+
+// Pulls live entries AND tombstones for a date range so deletes made on other devices apply here.
+function pullRange(start, end) {
+  if (!canSync()) return Promise.resolve();
+  var gen = state.gen;
   return fetch(API_BASE + "/food/entries?c=" + encodeURIComponent(TOKEN) + "&start=" + start + "&end=" + end)
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
     .then(function (x) {
+      if (gen !== state.gen) return;
       if (!x.ok || !x.j.ok) return;
-      var pendingIds = {};
-      outbox().forEach(function (e) { pendingIds[e.id] = true; });
-      var incoming = (x.j.entries || []).filter(function (e) { return !pendingIds[e.id]; });
-      incoming = incoming.map(function (e) { return { id: e.id, log_date: e.log_date, name: e.name, qty: e.qty, unit: e.unit, calories: e.calories, protein_g: e.protein_g, source: e.source, fdc_id: e.fdc_id, updated_at: e.updated_at }; });
-      saveEntries(FoodCore.mergeById(allEntries(), incoming));
+      if (applyServerEpoch(x.j.purge_token)) return;
+      var pending = {};
+      data.outbox.forEach(function (e) { pending[e.id] = true; });
+      var incoming = [];
+      (x.j.entries || []).forEach(function (e) {
+        if (e.deleted) {
+          incoming.push({ id: e.id, deleted: true, log_date: e.log_date, updated_at: e.updated_at, epoch: data.epoch });
+          if (pending[e.id]) data.outbox = data.outbox.filter(function (q) { return q.id !== e.id; }); // server deleted it: the queued edit must not revive it
+        } else if (!pending[e.id]) {
+          incoming.push({ id: e.id, log_date: e.log_date, name: e.name, qty: e.qty, unit: e.unit, calories: e.calories, protein_g: e.protein_g, source: e.source, fdc_id: e.fdc_id, updated_at: e.updated_at, epoch: data.epoch });
+        }
+      });
+      data.entries = FoodCore.mergeById(data.entries, incoming);
+      saveData();
       state.targets = x.j.targets || null;
       render();
     })
     .catch(function () {});
 }
 
-/* ---------- consent ---------- */
+// Loads the consent state and the epoch. Then syncs and pulls the last 30 days if server saving is on.
 function loadConsent() {
-  if (!TOKEN) { state.consent = false; renderConsentAndImport(); return Promise.resolve(); }
+  if (!TOKEN) { state.consent = { storage: false, sharing: false }; renderConsent(); return Promise.resolve(); }
+  var gen = state.gen;
   return fetch(API_BASE + "/food/consent?c=" + encodeURIComponent(TOKEN))
     .then(function (r) { return r.json(); })
-    .then(function (j) { state.consent = !!(j && j.ok && j.granted); renderConsentAndImport(); })
-    .catch(function () { state.consent = false; renderConsentAndImport(); })
-    .then(function () { if (state.consent) return syncNow(); });
+    .then(function (j) {
+      if (gen !== state.gen) return;
+      if (!j || !j.ok) throw new Error("x");
+      applyServerEpoch(j.purge_token);
+      state.consent = { storage: !!j.storage, sharing: !!j.sharing };
+      renderConsent();
+      if (state.consent.storage) return syncNow();
+    })
+    .catch(function () { if (!state.consent.storage) state.consent.storage = false; renderConsent(); });
 }
-function setConsent(granted) {
-  return fetch(API_BASE + "/food/consent?c=" + encodeURIComponent(TOKEN), {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify(granted ? { granted: true, version: CONSENT_VERSION } : { granted: false })
-  }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.ok) throw new Error("consent");
-    state.consent = granted;
-    renderConsentAndImport();
-    return granted ? syncNow() : null;
-  });
-}
-$("consentYes").addEventListener("click", function () {
-  setStatus("Turning on sync…");
-  setConsent(true).then(function () { setStatus("Sync is on."); }).catch(function () { setStatus("Could not turn on sync. Your log is still saved on this phone."); });
-});
-$("consentNo").addEventListener("click", function () { store("ctmayne_food_declined_v2", 1); renderConsentAndImport(); });
 
-/* ---------- one-time legacy import (V1 list) ---------- */
-function renderConsentAndImport() {
-  var needConsent = !!TOKEN && state.consent === false && !load("ctmayne_food_declined_v2", 0);
-  $("consentBox").classList.toggle("hidden", !needConsent);
+function postConsent(body) {
+  var gen = state.gen;
+  return fetch(API_BASE + "/food/consent?c=" + encodeURIComponent(TOKEN), {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
+  }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (gen !== state.gen) return null;
+      if (!x.ok || !x.j.ok) throw new Error(x.j && x.j.error || "consent");
+      applyServerEpoch(x.j.purge_token);
+      state.consent = { storage: !!x.j.storage, sharing: !!x.j.sharing };
+      renderConsent();
+      return state.consent;
+    });
+}
+
+$("storageOn").addEventListener("click", function () {
+  setStatus("Turning on server saving…");
+  postConsent({ storage: true, version: CONSENT_VERSION })
+    .then(function () { setStatus("Server saving is on."); return syncNow(); })
+    .catch(function () { setStatus("Could not turn on server saving. Your log is still on this phone."); });
+});
+$("storageDecline").addEventListener("click", function () { store(DECLINE_KEY, 1); renderConsent(); });
+$("shareOn").addEventListener("click", function () {
+  postConsent({ sharing: true, version: CONSENT_VERSION })
+    .then(function () { setStatus("Your coach can now see the last 30 days."); })
+    .catch(function () { setStatus("Could not turn on sharing. Try again online."); });
+});
+
+// Withdrawals keep the data. Only Delete removes it.
+function withdraw(which) {
+  var body = which === "storage" ? { storage: false } : { sharing: false };
+  postConsent(body).then(function () {
+    setStatus(which === "storage" ? "Server saving is off. Your entries on this phone and on the server were kept." : "Coach sharing is off. Your entries were kept.");
+  }).catch(function () { setStatus("Could not change that setting. Try again online."); });
+}
+
+function renderConsent() {
+  var c = state.consent;
+  var offer = !!TOKEN && c.storage === false && !load(DECLINE_KEY, 0);
+  $("storageBox").classList.toggle("hidden", !offer);
+  $("shareBox").classList.toggle("hidden", !(c.storage === true && c.sharing === false));
+  // Data controls shown only where they apply.
+  var ctl = [];
+  if (c.storage === true) ctl.push('<button class="btn ghost" id="offStorage">Stop server saving</button>');
+  if (c.sharing === true) ctl.push('<button class="btn ghost" id="offShare">Stop coach sharing</button>');
+  $("dataCtl").innerHTML = ctl.join("");
+  var s = $("offStorage"); if (s) s.addEventListener("click", function () { withdraw("storage"); });
+  var h = $("offShare"); if (h) h.addEventListener("click", function () { withdraw("share"); });
+  renderImport();
+}
+
+/* ---------- one-time legacy import (V1 device list) ---------- */
+function renderImport() {
   var legacy = load(LEGACY_KEY, []);
-  var show = legacy.length > 0 && !load(IMPORT_KEY, 0);
+  var show = Array.isArray(legacy) && legacy.length > 0 && !load(IMPORT_KEY, 0);
   $("importBox").classList.toggle("hidden", !show);
   if (show) {
-    $("importMsg").textContent = "Found " + legacy.length + " item" + (legacy.length === 1 ? "" : "s") + " from the old tracker.";
+    $("importMsg").textContent = "Found " + legacy.length + " item" + (legacy.length === 1 ? "" : "s") + " from the old tracker on this phone. Import them only if they are yours.";
     if (!$("importDate").value) $("importDate").value = state.day;
   }
 }
@@ -699,38 +814,46 @@ $("importGo").addEventListener("click", function () {
   var iso = $("importDate").value;
   if (!FoodCore.isIso(iso)) { setStatus("Pick the day first."); return; }
   var legacy = load(LEGACY_KEY, []);
-  var items = FoodCore.importLegacy(legacy, iso, new Date().toISOString());
-  var list = allEntries(), ob = outbox();
-  items.forEach(function (e) { list = FoodCore.mergeById(list, [e]); ob = FoodCore.outboxPut(ob, e); });
-  saveEntries(list); store(OUTBOX_KEY, ob);
+  var res = FoodCore.importLegacy(legacy, iso, new Date().toISOString(), data.epoch);
+  res.entries.forEach(function (e) { data.entries = FoodCore.mergeById(data.entries, [e]); data.outbox = FoodCore.outboxPut(data.outbox, e); });
+  saveData();
   store(IMPORT_KEY, 1);
+  removeKey(LEGACY_KEY);
   state.day = iso;
-  render();
-  setStatus("Imported " + items.length + " item" + (items.length === 1 ? "" : "s") + " to " + iso + ".");
+  render(); renderImport();
+  setStatus("Imported " + res.entries.length + " item" + (res.entries.length === 1 ? "" : "s") + " to " + iso + (res.skipped ? ". " + res.skipped + " invalid item" + (res.skipped === 1 ? " was" : "s were") + " skipped." : "."));
   scheduleSync();
 });
-$("importSkip").addEventListener("click", function () { store(IMPORT_KEY, 1); renderConsentAndImport(); });
+$("importSkip").addEventListener("click", function () { store(IMPORT_KEY, 1); renderImport(); });
 
-/* ---------- delete all food data (server + this phone's food log; saved meals stay) ---------- */
+/* ---------- delete all food data ---------- */
+function wipeLocal(token) {
+  state.gen++;
+  data = { epoch: token, entries: [], outbox: [] };
+  saveData();
+  removeKey(LEGACY_KEY);
+  removeKey(IMPORT_KEY); removeKey(DECLINE_KEY);
+  state.targets = null;
+  state.consent = { storage: false, sharing: false };
+  render(); renderConsent();
+}
 $("deleteData").addEventListener("click", function () {
-  if (!confirm("Delete all food entries? This removes them from this phone and from your coach's view, and turns off server sync. Saved meals are not affected. This cannot be undone.")) return;
-  var finish = function () {
-    saveEntries([]); store(OUTBOX_KEY, []); state.targets = null; state.consent = false;
-    store("ctmayne_food_declined_v2", 1);
-    setStatus("All food entries deleted."); render();
-  };
-  if (!TOKEN || !navigator.onLine) {
-    if (TOKEN) { setStatus("Go online to delete your server data, then try again."); return; }
-    return finish();
-  }
+  if (!confirm("Delete all food entries? They will be removed from this phone, from the server, and from your coach's view. The old list is cleared too. Saved meals are not affected. This cannot be undone.")) return;
+  if (!TOKEN) { wipeLocal(data.epoch); setStatus("All food entries were deleted from this phone."); return; }
+  if (!navigator.onLine) { setStatus("Go online to delete your server data. Nothing was removed."); return; }
+  var gen = state.gen;
   fetch(API_BASE + "/food/data?c=" + encodeURIComponent(TOKEN), { method: "DELETE" })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { if (!j || !j.ok) throw new Error("x"); finish(); })
-    .catch(function () { setStatus("Could not delete server data. Nothing was removed; try again online."); });
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (!x.ok || !x.j.ok || typeof x.j.purge_token !== "string") throw new Error("x");
+      if (gen !== state.gen) return;
+      wipeLocal(x.j.purge_token);
+      setStatus("All food entries were deleted from this phone and the server.");
+    })
+    .catch(function () { setStatus("Could not delete server data. Nothing was removed. Try again online."); });
 });
 
-/* ---------- connectivity ---------- */
-window.addEventListener("online", function () { if (TOKEN) { loadConsent(); } });
+window.addEventListener("online", function () { if (TOKEN) loadConsent(); });
 
 /* ---------- one-time example meal (new phones only) ---------- */
 function seedExample() {
@@ -749,9 +872,9 @@ function seedExample() {
 }
 seedExample();
 
-renderFoods(""); render(); renderMeals(); renderBuilder();
-loadConsent();
-if (!TOKEN) setStatus("Offline-only mode: open your personal link from Coach TreMayne to sync.");
+renderFoods(""); render(); renderMeals(); renderBuilder(); renderImport();
+if (TOKEN) loadConsent();
+else setStatus("Phone-only mode: open your personal link from Coach TreMayne to sync.");
 </script>
 </body>
 </html>

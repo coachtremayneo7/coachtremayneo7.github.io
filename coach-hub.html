@@ -787,9 +787,11 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
       if (r.status === 403 || (d && d.error === "consent_required")) { foodBody.textContent = "This client has not turned on food sharing, so there is nothing to show."; return; }
       if (!r.ok || !d || d.ok !== true) { foodBody.textContent = "Could not load nutrition right now. Try again."; return; }
       const days = Object.keys(d.days || {}).sort().reverse();
-      if (days.length === 0) { foodBody.textContent = "No food entries in the last 30 days."; return; }
+      const tg = d.targets || {};
+      const tgLine = `<div style="margin:6px 0 4px"><b>Assigned targets:</b> ${tg.calorie_target ? Math.round(tg.calorie_target).toLocaleString() + " cal" : "no calorie target"} · ${tg.protein_target ? Math.round(tg.protein_target) + "g protein" : "no protein target"}</div>`;
+      if (days.length === 0) { foodBody.innerHTML = tgLine + "No food entries in the last 30 days."; return; }
       const row = (t) => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${t}</div>`;
-      foodBody.innerHTML = days.map((day) => {
+      foodBody.innerHTML = tgLine + days.map((day) => {
         const x = d.days[day];
         const head = `<div style="margin-top:10px"><b>${esc(day)}</b> · ${Math.round(x.calories).toLocaleString()} cal · ${Math.round(x.protein_g)}g protein</div>`;
         const items = x.entries.map((en) => row(`${esc(en.name)} <span style="color:var(--muted)">· ${Math.round(en.calories)} cal · ${Math.round(en.protein_g)}g</span>`)).join("");
