@@ -781,6 +781,9 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     if (!b) return;
     foodModal.style.display = "flex";
     foodBody.textContent = "Loading…";
+    // Read the key at click time, as the other handlers do. The page-load value can be stale.
+    const token = tokenEl.value.trim();
+    if (!token) { foodBody.textContent = "Enter your coach key at the top of the page, then try again."; return; }
     try {
       const r = await fetch(`${API_BASE}/coach/food?client_id=${encodeURIComponent(b.dataset.client)}`, { headers: authH(token) });
       const d = await r.json().catch(() => null);
