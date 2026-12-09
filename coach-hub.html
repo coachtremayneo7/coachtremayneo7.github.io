@@ -540,7 +540,9 @@ function clCheckLink(link) {
 // token change, when the page is hidden or closed, and after any copy attempt. It is never written to
 // localStorage, sessionStorage, cookies, the DOM or logs, and never displayed.
 let clHeld = null;
+let clGen = 0; // bumped on every release, so a request started before a release can never restore a held link
 function clRelease() {
+  clGen++;
   if (!clHeld) return;
   clearTimeout(clHeld.timer);
   if (clHeld.btn && clHeld.btn.isConnected) { clHeld.btn.disabled = false; clHeld.btn.textContent = CL_LABEL; }
@@ -581,6 +583,7 @@ listEl.addEventListener("click", (e) => {
   }
   const flash = (t) => { b.textContent = t; setTimeout(() => { b.textContent = CL_LABEL; b.disabled = false; }, 2500); };
   b.disabled = true; b.textContent = "Copying…";
+  const gen = clGen;
   const clientLink = (async () => {
     const r = await fetch(`${API_BASE}/coach/client/link?client_id=${encodeURIComponent(b.dataset.client)}`, { headers: authH(token) });
     if (!r.ok) throw Object.assign(new Error("status"), { status: r.status });
@@ -602,7 +605,7 @@ listEl.addEventListener("click", (e) => {
     ? navigator.clipboard.write([new ClipboardItem({ "text/plain": clientLink.then((u) => new Blob([u], { type: "text/plain" })) })])
     : clientLink.then((u) => navigator.clipboard.writeText(u));
   // If the write is refused but the link arrived, hold it for one more tap. A failed request still shows its own message.
-  writeAttempt.then(done, () => clientLink.then((u) => clHold(b, u, b.dataset.client), fail));
+  writeAttempt.then(done, () => clientLink.then((u) => { if (gen === clGen) clHold(b, u, b.dataset.client); }, fail));
 });
 // ---- Send message: one client, recipient chosen by the server, explicit confirmation ----
 // Results are remembered per client (msgRecords), so closing or switching composers never loses an outcome
