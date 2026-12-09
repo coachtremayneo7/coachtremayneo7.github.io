@@ -534,29 +534,34 @@ function clCheckLink(link) {
   if (t !== null && !CL_TRACKS.includes(t)) return null;
   return /^https:\/\//i.test(link) ? link : u.href; // absolute links unchanged; path-only links resolved on the shared domain
 }
-// iPhone Safari can refuse the clipboard write after the program prompt and the request. Then the link is held in
-// memory only, for 60 seconds, and copied by one more tap on the same button. It is never displayed or logged.
+// Temporary in-memory hold for iPhone Safari. If the browser refuses the clipboard write after the program prompt
+// and the request, the link is kept in this JavaScript variable only, for at most 60 seconds, bound to the same
+// client and button. The next tap on that button copies it, then it is cleared. It is cleared on expiry, on a
+// token change, when the page is hidden or closed, and after any copy attempt. It is never written to
+// localStorage, sessionStorage, cookies, the DOM or logs, and never displayed.
 let clHeld = null;
 function clRelease() {
   if (!clHeld) return;
   clearTimeout(clHeld.timer);
-  clHeld.btn.disabled = false;
-  clHeld.btn.textContent = CL_LABEL;
+  if (clHeld.btn && clHeld.btn.isConnected) { clHeld.btn.disabled = false; clHeld.btn.textContent = CL_LABEL; }
   clHeld = null;
 }
-function clHold(btn, url) {
+function clHold(btn, url, clientId) {
   clRelease();
-  clHeld = { btn, url, timer: setTimeout(clRelease, 60000) };
+  clHeld = { btn, url, clientId, timer: setTimeout(clRelease, 60000) };
   btn.disabled = false;
   btn.textContent = "Tap to copy";
 }
+window.addEventListener("pagehide", clRelease);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") clRelease(); });
+tokenEl.addEventListener("input", clRelease);
 listEl.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.clink");
   if (!b) return;
   const token = tokenEl.value.trim();
   if (!token) return;
-  if (clHeld && clHeld.btn === b) {
-    // Second tap: copy the held link inside this tap, so the browser allows the clipboard write.
+  if (clHeld && clHeld.btn === b && clHeld.clientId === b.dataset.client) {
+    // Second tap on the same client's button: copy the held link inside this tap, so the browser allows the write.
     const u = clHeld.url;
     clRelease();
     b.disabled = true; b.textContent = "Copying…";
@@ -597,7 +602,7 @@ listEl.addEventListener("click", (e) => {
     ? navigator.clipboard.write([new ClipboardItem({ "text/plain": clientLink.then((u) => new Blob([u], { type: "text/plain" })) })])
     : clientLink.then((u) => navigator.clipboard.writeText(u));
   // If the write is refused but the link arrived, hold it for one more tap. A failed request still shows its own message.
-  writeAttempt.then(done, () => clientLink.then((u) => clHold(b, u), fail));
+  writeAttempt.then(done, () => clientLink.then((u) => clHold(b, u, b.dataset.client), fail));
 });
 // ---- Send message: one client, recipient chosen by the server, explicit confirmation ----
 // Results are remembered per client (msgRecords), so closing or switching composers never loses an outcome
