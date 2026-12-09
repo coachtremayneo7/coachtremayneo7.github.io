@@ -534,11 +534,37 @@ function clCheckLink(link) {
   if (t !== null && !CL_TRACKS.includes(t)) return null;
   return /^https:\/\//i.test(link) ? link : u.href; // absolute links unchanged; path-only links resolved on the shared domain
 }
+// iPhone Safari can refuse the clipboard write after the program prompt and the request. Then the link is held in
+// memory only, for 60 seconds, and copied by one more tap on the same button. It is never displayed or logged.
+let clHeld = null;
+function clRelease() {
+  if (!clHeld) return;
+  clearTimeout(clHeld.timer);
+  clHeld.btn.disabled = false;
+  clHeld.btn.textContent = CL_LABEL;
+  clHeld = null;
+}
+function clHold(btn, url) {
+  clRelease();
+  clHeld = { btn, url, timer: setTimeout(clRelease, 60000) };
+  btn.disabled = false;
+  btn.textContent = "Tap to copy";
+}
 listEl.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.clink");
   if (!b) return;
   const token = tokenEl.value.trim();
   if (!token) return;
+  if (clHeld && clHeld.btn === b) {
+    // Second tap: copy the held link inside this tap, so the browser allows the clipboard write.
+    const u = clHeld.url;
+    clRelease();
+    b.disabled = true; b.textContent = "Copying…";
+    navigator.clipboard.writeText(u).then(
+      () => { b.textContent = "Copied ✓"; setTimeout(() => { b.textContent = CL_LABEL; b.disabled = false; }, 2500); },
+      () => { b.textContent = "Try again"; setTimeout(() => { b.textContent = CL_LABEL; b.disabled = false; }, 2500); });
+    return;
+  }
   if (!COACH) { window.alert("Your coach profile hasn't loaded yet. Refresh and try again. No link was copied."); return; }
   // Program choice exists only for the tracks coach. Other coaches copy the plain client link.
   let chosenTrack = null;
@@ -567,11 +593,11 @@ listEl.addEventListener("click", (e) => {
   })();
   const done = () => flash("Copied ✓");
   const fail = (err) => flash((err && err.code && CL_MSG[err.code]) || CL_MSG[err && err.status] || "Try again");
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard && navigator.clipboard.write) {
-    navigator.clipboard.write([new ClipboardItem({ "text/plain": clientLink.then((u) => new Blob([u], { type: "text/plain" })) })]).then(done, fail);
-  } else {
-    clientLink.then((u) => navigator.clipboard.writeText(u)).then(done, fail);
-  }
+  const writeAttempt = (typeof ClipboardItem !== "undefined" && navigator.clipboard && navigator.clipboard.write)
+    ? navigator.clipboard.write([new ClipboardItem({ "text/plain": clientLink.then((u) => new Blob([u], { type: "text/plain" })) })])
+    : clientLink.then((u) => navigator.clipboard.writeText(u));
+  // If the write is refused but the link arrived, hold it for one more tap. A failed request still shows its own message.
+  writeAttempt.then(done, () => clientLink.then((u) => clHold(b, u), fail));
 });
 // ---- Send message: one client, recipient chosen by the server, explicit confirmation ----
 // Results are remembered per client (msgRecords), so closing or switching composers never loses an outcome
