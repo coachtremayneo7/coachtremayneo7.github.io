@@ -126,7 +126,8 @@
     if (track) hub.searchParams.set("track", track);
     $("back").href = hub.toString();
   }
-  $("track").href = FOOD_TRACKER;
+  // Keep this client's token so Food Tracker opens in the same namespace as the Client Hub link.
+  $("track").href = token ? FOOD_TRACKER + "?c=" + encodeURIComponent(token) : FOOD_TRACKER;
 
   // Safe DOM builder: stored text is only ever set as text, never parsed as HTML.
   function h(tag, attrs, ...kids) {
