@@ -23,6 +23,8 @@ padding:34px 20px calc(34px + env(safe-area-inset-bottom)); min-height:100vh; }
 .head { text-align:center; margin-bottom:28px; }
 .logo { width:62px; height:62px; border-radius:16px; background:var(--ink); border:1px solid var(--line);
 display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; margin:0 auto 12px; }
+.logo.logo-yight { background:none; border:0; overflow:hidden; }
+.logo.logo-yight img { width:62px; height:62px; display:block; border-radius:16px; }
 h1 { font-size:22px; margin:0 0 4px; }
 .sub { color:var(--muted); font-size:14px; margin:0; }
 
@@ -126,7 +128,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <body>
 <div class="wrap">
 <div class="head">
-<div class="logo" id="coachLogo">T</div>
+<div class="logo logo-yight" id="coachLogo"><img src="/client-hub/yight-icon-192.png" width="62" height="62" alt="YIGHT Coach logo"></div>
 <h1 id="coachName">Coach TreMayne</h1>
 <p class="sub">Your coaching command center</p>
 </div>
@@ -401,7 +403,15 @@ async function loadMe(token) {
     COACH = (await r.json()).coach || null;
     if (!COACH) return;
     document.getElementById("coachName").textContent = COACH.display_name || "Coach TreMayne";
-    document.getElementById("coachLogo").textContent = String(COACH.logo_text || "").slice(0, 2);
+    // TreMayne sees the YIGHT logo; other coaches keep their own initials (logo_text) exactly as before.
+    const logoEl = document.getElementById("coachLogo");
+    if (COACH.id === "coachtremayne") {
+      logoEl.classList.add("logo-yight");
+      logoEl.innerHTML = '<img src="/client-hub/yight-icon-192.png" width="62" height="62" alt="YIGHT Coach logo">';
+    } else {
+      logoEl.classList.remove("logo-yight");
+      logoEl.textContent = String(COACH.logo_text || "").slice(0, 2);
+    }
     // Personal tools (DD/Reset/Travel calculators, Challenge Onboarding) are TreMayne-only.
     // Program tracks (DD/Reset/Travel programs) are the tracks coach only. Other coaches never see or get them.
     const personal = COACH.id === "coachtremayne" && COACH.skin === "tracks";
