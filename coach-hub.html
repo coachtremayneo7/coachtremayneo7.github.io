@@ -605,7 +605,10 @@ listEl.addEventListener("click", (e) => {
     ? navigator.clipboard.write([new ClipboardItem({ "text/plain": clientLink.then((u) => new Blob([u], { type: "text/plain" })) })])
     : clientLink.then((u) => navigator.clipboard.writeText(u));
   // If the write is refused but the link arrived, hold it for one more tap. A failed request still shows its own message.
-  writeAttempt.then(done, () => clientLink.then((u) => { if (gen === clGen) clHold(b, u, b.dataset.client); }, fail));
+  writeAttempt.then(done, () => clientLink.then((u) => {
+    if (gen === clGen) clHold(b, u, b.dataset.client);
+    else { b.disabled = false; b.textContent = CL_LABEL; } // released while in flight: nothing held, button reset
+  }, fail));
 });
 // ---- Send message: one client, recipient chosen by the server, explicit confirmation ----
 // Results are remembered per client (msgRecords), so closing or switching composers never loses an outcome
