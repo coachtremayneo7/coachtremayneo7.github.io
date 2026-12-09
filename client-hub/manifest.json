@@ -7,8 +7,8 @@
   "scope": "/client-hub/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1d3a",
-  "theme_color": "#0b1d3a",
+  "background_color": "#0B1B2B",
+  "theme_color": "#0B1B2B",
   "icons": [
     {
       "src": "/client-hub/yight-icon-192.png",
