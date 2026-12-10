@@ -25,7 +25,7 @@ padding:34px 20px calc(34px + env(safe-area-inset-bottom)); min-height:100vh; }
 /* Brand watermark: anchored to the menu tiles only (not dynamic lists), decorative, never intercepts taps. */
 .menu { position:relative; }
 .menu::before { content:""; position:absolute; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.06; pointer-events:none; z-index:-1; }
-@media (min-width:700px) { .menu::before { transform:translate(-50%, calc(-50% + 70px)); } }
+@media (min-width:700px) { .menu::before { transform:translate(-50%, calc(-50% + 30px)); } }
 .logo { width:62px; height:62px; border-radius:16px; background:var(--ink); border:1px solid var(--line);
 display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; margin:0 auto 12px; }
 .logo.logo-yight { background:none; border:0; overflow:hidden; }
