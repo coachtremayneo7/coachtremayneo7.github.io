@@ -70,7 +70,7 @@ min-height:100%;
 }
 .wrap{ max-width:560px; margin:0 auto; }
 /* Brand watermark: decorative, behind content, never intercepts taps or scrolling. */
-body::before{ content:""; position:fixed; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.05; pointer-events:none; z-index:-1; }
+body::before{ content:""; position:fixed; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.06; pointer-events:none; z-index:-1; }
 
 .head{ text-align:center; margin-bottom:26px; }
 .logo{ width:64px; height:64px; border-radius:18px; background:var(--card);
@@ -86,12 +86,12 @@ h1{ font-size:23px; margin:0 0 4px; letter-spacing:-.01em; }
 /* Active cards are <a>; inactive V1 cards are <div class="card inactive"> */
 .card{
 display:flex; flex-direction:column; justify-content:flex-start; gap:10px;
-background:var(--card); border:1px solid var(--line); border-radius:18px;
+background:rgba(26,31,39,.5); border:1px solid var(--line); border-radius:18px;
 padding:18px 16px; text-decoration:none; color:var(--ink);
 min-height:118px; transition:background .12s ease, transform .05s ease;
 position:relative;
 }
-a.card:hover{ background:var(--card2); }
+a.card:hover{ background:rgba(32,38,47,.6); }
 a.card:active{ transform:translateY(1px); }
 a.card:focus-visible{ outline:2px solid var(--ring); outline-offset:2px; }
 
