@@ -95,9 +95,9 @@ a.card:hover{ background:rgba(32,38,47,.6); }
 a.card:active{ transform:translateY(1px); }
 a.card:focus-visible{ outline:2px solid var(--ring); outline-offset:2px; }
 
-/* inactive placeholder cards: dashed border + dimmer fill so they clearly read as
-"not a button" while staying visually part of the set */
-.card.inactive{ opacity:.72; cursor:default; background:transparent;
+/* inactive placeholder cards: same translucent card tint as accessible cards (so the watermark
+   shows through both); dashed border marks them as "not a button" */
+.card.inactive{ cursor:default; background:rgba(26,31,39,.5);
 border-style:dashed; border-color:var(--line); }
 
 .card.wide{ grid-column:1 / -1; flex-direction:row; align-items:center; min-height:auto; }
