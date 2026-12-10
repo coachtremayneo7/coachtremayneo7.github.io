@@ -22,6 +22,8 @@ body { font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--
 padding:34px 20px calc(34px + env(safe-area-inset-bottom)); min-height:100vh; }
 .wrap { max-width:520px; margin:0 auto; }
 .head { text-align:center; margin-bottom:28px; }
+/* Brand watermark: decorative, behind content, never intercepts taps or scrolling. */
+body::before { content:""; position:fixed; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.05; pointer-events:none; z-index:-1; }
 .logo { width:62px; height:62px; border-radius:16px; background:var(--ink); border:1px solid var(--line);
 display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; margin:0 auto 12px; }
 .logo.logo-yight { background:none; border:0; overflow:hidden; }
