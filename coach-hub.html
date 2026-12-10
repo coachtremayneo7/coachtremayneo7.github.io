@@ -20,11 +20,12 @@
 * { box-sizing:border-box; }
 body { font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#fff; margin:0;
 padding:34px 20px calc(34px + env(safe-area-inset-bottom)); min-height:100vh; }
-.wrap { max-width:520px; margin:0 auto; position:relative; }
+.wrap { max-width:520px; margin:0 auto; }
 .head { text-align:center; margin-bottom:28px; }
-/* Brand watermark: anchored to the menu area (scrolls with the cards), decorative, never intercepts taps. */
-.wrap::before { content:""; position:absolute; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.06; pointer-events:none; z-index:-1; }
-@media (min-width:700px) { .wrap::before { transform:translate(-50%, calc(-50% + 70px)); } }
+/* Brand watermark: anchored to the menu tiles only (not dynamic lists), decorative, never intercepts taps. */
+.menu { position:relative; }
+.menu::before { content:""; position:absolute; left:50%; top:50%; width:min(80vw,460px); aspect-ratio:560/535; transform:translate(-50%,-50%); background:url(/client-hub/yight-watermark.png) center/contain no-repeat; opacity:.06; pointer-events:none; z-index:-1; }
+@media (min-width:700px) { .menu::before { transform:translate(-50%, calc(-50% + 70px)); } }
 .logo { width:62px; height:62px; border-radius:16px; background:var(--ink); border:1px solid var(--line);
 display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; margin:0 auto 12px; }
 .logo.logo-yight { background:none; border:0; overflow:hidden; }
@@ -137,6 +138,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <p class="sub">Your coaching command center</p>
 </div>
 
+<div class="menu">
 <a class="tile" href="review.html">
 <div class="ic checkins">&#128203;</div>
 <div><div class="t">Check-ins</div><div class="d">Review &amp; approve client check-ins</div></div>
@@ -179,6 +181,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <div class="arrow">&#8250;</div>
 </a>
 
+</div>
 <div class="section-label" id="calcLabel" style="display:none">Calculators</div>
 <div class="calc-row" id="calcRow" style="display:none">
 <a class="calc dd" href="calculator-dd.html">DD<small>Diesel &amp; Discipline</small></a>
