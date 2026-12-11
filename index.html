@@ -3,19 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Coach TreMayne — Personal Training &amp; Online Coaching</title>
-<meta name="description" content="Ex-CDL driver turned certified trainer. In-person training at Quantum Flex, online coaching, and Diesel &amp; Discipline for CDL drivers. Chat with Grace to get started." />
+<title>Coach TreMayne — Start Your Free 7-Day Trial</title>
+<meta name="description" content="Coach TreMayne, powered by YIGHT Coach. Lose fat, build strength and get your energy back. Start your free 7-day trial with Grace. No credit card. No commitment." />
 
-<meta property="og:title" content="Coach TreMayne" />
-<meta property="og:description" content="Ex-CDL driver turned certified trainer. In-person, online, and CDL-driver coaching." />
+<meta property="og:title" content="Coach TreMayne — Start Your Free 7-Day Trial" />
+<meta property="og:description" content="Powered by YIGHT Coach. No credit card. No commitment. No BS." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://coachtremayne.com/" />
-<meta property="og:image" content="https://coachtremayne.com/coach-headshot.jpg" />
+<meta property="og:image" content="https://coachtremayne.com/IMG_7196.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Coach TreMayne" />
-<meta name="twitter:description" content="Ex-CDL driver turned certified trainer. In-person, online, and CDL-driver coaching." />
-<meta name="twitter:image" content="https://coachtremayne.com/coach-headshot.jpg" />
-
+<meta name="twitter:image" content="https://coachtremayne.com/IMG_7196.jpg" />
 <link rel="icon" href="coach-headshot.jpg" />
 <link rel="apple-touch-icon" href="coach-headshot.jpg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,40 +36,30 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
 font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-background: var(--asphalt);
-color: var(--fog);
-min-height: 100vh;
-display: flex;
-justify-content: center;
-padding: 40px 20px 56px;
-background-image:
-radial-gradient(circle at 20% 10%, rgba(255,255,255,0.025), transparent 40%),
-radial-gradient(circle at 80% 90%, rgba(255,255,255,0.02), transparent 45%);
+background: var(--asphalt); color: var(--fog);
+min-height: 100vh; display: flex; justify-content: center;
+padding: 24px 18px 56px;
 }
 .wrap { width: 100%; max-width: 1080px; }
+a { -webkit-tap-highlight-color: transparent; }
 
-/* Header */
-.head { text-align: center; }
-.badge {
-width: 112px; height: 112px; margin: 0 auto 18px;
-border-radius: 50%; overflow: hidden;
-border: 3px solid var(--lane);
-box-shadow: 0 10px 30px rgba(0,0,0,0.55);
-background: var(--asphalt-2);
-}
-.badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wordmark {
-font-family: 'Bebas Neue', sans-serif;
-font-size: clamp(42px, 12vw, 60px);
-line-height: 0.92; letter-spacing: 2px;
-}
-.tagline {
-margin: 12px auto 0; max-width: 340px;
-font-size: 15px; line-height: 1.5; color: var(--fog-dim);
-}
-.tagline b { color: var(--fog); font-weight: 600; }
+/* Top bar: official YIGHT Coach mark, larger and always visible */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.powered { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--fog); }
+.powered img { width: 52px; height: 52px; border-radius: 14px; display: block; box-shadow: 0 0 0 1px var(--line); }
+.powered .pw-text { display: flex; flex-direction: column; line-height: 1.15; }
+.powered .pw-small { font-size: 12px; color: var(--fog-dim); letter-spacing: .3px; }
+.powered .pw-big { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--fog); }
+.topbar .alt-link { font-size: 13px; color: var(--fog-dim); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 
-/* Primary CTA */
+/* Shared type and buttons */
+.eyebrow { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px; color: var(--lane); display: block; margin-bottom: 8px; }
+.sec { margin-top: 48px; }
+.sec h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: 1px; margin-bottom: 14px; }
+.sec p { font-size: 15px; line-height: 1.6; color: var(--fog-dim); }
+.sec p + p { margin-top: 10px; }
+.sec p b, .sec li b { color: var(--fog); font-weight: 600; }
+
 .cta-main {
 display: block; text-align: center; text-decoration: none;
 background: var(--lane); color: var(--asphalt);
@@ -82,143 +69,252 @@ transition: transform .18s ease, background .18s ease;
 }
 .cta-main:hover, .cta-main:focus-visible { transform: translateY(-2px); background: #f7d270; outline: none; }
 .cta-sub { display: block; margin-top: 10px; font-family: 'Inter', sans-serif; font-size: 13px; letter-spacing: 0; color: #2a2e36; }
+.cta-note { display: block; text-align: center; margin-top: 12px; font-size: 13px; color: var(--fog-dim); }
 
-/* Section headings */
-.sec { margin-top: 42px; }
-.eyebrow {
-font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px;
-color: var(--lane); display: block; margin-bottom: 10px;
-}
-.sec h2 {
-font-family: 'Bebas Neue', sans-serif; font-weight: 400;
-font-size: 36px; line-height: 1; letter-spacing: 1px; margin-bottom: 14px;
-}
-.sec p { font-size: 15px; line-height: 1.6; color: var(--fog-dim); }
-.sec p + p { margin-top: 10px; }
+/* Hero */
+.hero { display: grid; gap: 26px; align-items: center; }
+.hero-photo { width: 100%; max-width: 400px; margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; border: 3px solid var(--lane); box-shadow: 0 14px 40px rgba(0,0,0,.55); background: var(--asphalt-2); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+.hero-copy { text-align: center; }
+.kicker { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; color: var(--lane); }
+.hero-h1 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(44px, 12vw, 72px); line-height: .95; letter-spacing: 1px; margin-top: 8px; }
+.hero-h1 span { display: block; }
+.hero-h1 .gold { color: var(--lane); }
+.hero-sub { margin: 16px auto 0; max-width: 420px; font-size: 16px; line-height: 1.55; color: var(--fog-dim); }
+.hero-sub b { color: var(--fog); font-weight: 600; }
+.hero-copy .cta-main { margin-top: 24px; }
 
-/* Pathway cards */
-.paths { display: grid; gap: 14px; margin-top: 18px; }
-.path {
-position: relative; display: block; text-decoration: none; color: var(--fog);
-background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 16px;
-padding: 20px 20px 20px 22px; overflow: hidden;
-transition: transform .18s ease, border-color .18s ease, background .18s ease;
-}
+/* Platform showcase: four real screens from a sample client */
+.shots { display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; margin: 0 -18px; padding-left: 18px; padding-right: 18px; scrollbar-width: none; }
+.shots::-webkit-scrollbar { display: none; }
+.shot { scroll-snap-align: start; margin: 0; }
+.phone { border-radius: 26px; border: 2px solid var(--line); overflow: hidden; box-shadow: 0 14px 36px rgba(0,0,0,.55); background: var(--asphalt-2); }
+.phone img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
+.shot figcaption { display: block; text-align: center; font-size: 13px; color: var(--fog-dim); margin-top: 8px; }
+.shot figcaption b { color: var(--fog); font-weight: 600; }
+.showcase-note { font-size: 12px; color: var(--fog-dim); margin-top: 6px; }
+.feat-list { list-style: none; display: grid; gap: 10px; margin-top: 18px; }
+.feat-list li { background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--fog-dim); }
+.feat-list li b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; font-weight: 400; color: var(--fog); }
+
+/* Training environments and path links */
+.envs { display: grid; gap: 12px; margin-top: 16px; }
+.env { background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.env h3 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; color: var(--lane); line-height: 1; margin-bottom: 6px; }
+.env p { font-size: 14px; line-height: 1.5; color: var(--fog-dim); }
+.paths { display: grid; gap: 12px; margin-top: 16px; }
+.path { position: relative; display: block; text-decoration: none; color: var(--fog); background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 20px 22px; overflow: hidden; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
 .path::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
 .path:hover, .path:focus-visible { transform: translateY(-2px); border-color: var(--c); background: #171b21; outline: none; }
 .path-name { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 1px; line-height: 1; color: var(--c); }
 .path-desc { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--fog-dim); }
 .path-go { display: block; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--fog); }
 
-/* About */
+/* Trial */
+.trial { background: var(--asphalt-2); border: 1px solid var(--lane); border-radius: 18px; padding: 22px; }
+.steps { list-style: none; counter-reset: s; display: grid; gap: 14px; }
+.steps > li { counter-increment: s; position: relative; padding-left: 52px; font-size: 14px; line-height: 1.55; color: var(--fog-dim); }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%; background: var(--lane); color: var(--asphalt); font-family: 'Bebas Neue', sans-serif; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+.steps > li > b { display: block; color: var(--fog); font-weight: 600; font-size: 15px; }
+.trial-benefits { margin: 8px 0 0 18px; display: grid; gap: 4px; font-size: 14px; color: var(--fog-dim); }
+.trial-benefits li { list-style: disc; }
+
+/* Transformation (smaller, centered) */
+.tx { margin: 18px auto 0; max-width: 520px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--asphalt-2); }
+.tx img { display: block; width: 100%; height: auto; }
+
+/* About (existing personal story, wording unchanged) */
 .about { background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
 .about p { color: var(--fog-dim); }
 .about b { color: var(--fog); font-weight: 600; }
-.about-photo { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 14px; border: 1px solid var(--line); margin: 0 auto 20px; }
+.about-photo { display: block; width: 100%; max-width: 260px; height: auto; border-radius: 14px; border: 1px solid var(--line); margin: 0 auto 20px; }
 .about .cta-main { display: inline-block; margin-top: 8px; }
 
-/* Secondary link */
-.alt {
-display: block; text-align: center; margin-top: 14px;
-font-size: 14px; color: var(--fog-dim); text-decoration: none;
-border-bottom: 1px solid var(--line); padding-bottom: 2px; justify-self: center;
-}
+/* FAQ */
+.faq { margin-top: 16px; display: grid; gap: 10px; }
+.faq details { background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.faq summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--fog); list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq details p { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--fog-dim); }
+.final { margin-top: 48px; text-align: center; }
+.final h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 40px; line-height: 1; margin-bottom: 18px; }
+
+.alt { display: block; text-align: center; margin-top: 16px; font-size: 14px; color: var(--fog-dim); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; justify-self: center; }
 .alt:hover { color: var(--fog); }
 
-/* Socials */
 .socials { margin-top: 36px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
-.soc {
-width: 44px; height: 44px; border-radius: 50%;
-display: flex; align-items: center; justify-content: center;
-border: 1px solid var(--line); background: var(--asphalt-2); color: var(--fog-dim);
-transition: color .18s ease, border-color .18s ease, transform .18s ease;
-}
+.soc { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--asphalt-2); color: var(--fog-dim); transition: color .18s ease, border-color .18s ease, transform .18s ease; }
 .soc:hover, .soc:focus-visible { color: var(--fog); border-color: #3a414c; transform: translateY(-2px); outline: none; }
 .soc svg { width: 20px; height: 20px; }
-
-/* Footer */
-.foot { margin-top: 26px; text-align: center; font-size: 12px; color: var(--fog-dim); line-height: 1.7; }
+.foot { margin-top: 28px; text-align: center; font-size: 12px; color: var(--fog-dim); line-height: 1.7; }
 .foot a { color: var(--fog-dim); text-decoration: none; border-bottom: 1px solid var(--line); }
 .foot a:hover { color: var(--fog); }
+.foot .foot-brand { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--fog); font-weight: 600; }
+.foot .foot-brand img { width: 26px; height: 26px; border-radius: 7px; }
 
-/* Hero + responsive layout */
-.hero { display: grid; gap: 28px; align-items: center; }
-.hero-photo {
-width: 100%; max-width: 420px; margin: 0 auto;
-aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden;
-border: 3px solid var(--lane); box-shadow: 0 14px 40px rgba(0,0,0,.55);
-background: var(--asphalt-2);
-}
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
-.hero-copy { text-align: center; }
-.hero-copy .head { margin-bottom: 0; }
-.hero-copy .cta-main { margin-top: 26px; }
+/* Desktop */
 @media (min-width: 900px) {
+body { padding: 36px 28px 56px; }
 .hero { grid-template-columns: 1fr 1fr; gap: 56px; }
 .hero-photo { max-width: none; margin: 0; }
 .hero-copy { text-align: left; }
-.hero-copy .head { text-align: left; }
-.hero-copy .tagline { margin-left: 0; margin-right: 0; max-width: 460px; }
-.hero-copy .wordmark { font-size: 92px; }
-.hero-copy .cta-main { display: inline-block; min-width: 320px; padding: 22px 40px; }
-.hero-copy .cta-sub { display: block; }
+.hero-sub { margin-left: 0; }
+.hero-copy .cta-main { display: inline-block; min-width: 340px; padding: 22px 40px; }
+.hero-copy .cta-sub, .hero-copy .cta-note { text-align: left; }
+.shots { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-auto-columns: auto; overflow: visible; margin: 0; padding: 0; }
+.showcase-intro { max-width: 640px; }
+.feat-list { grid-template-columns: repeat(2, 1fr); }
+.envs { grid-template-columns: repeat(3, 1fr); }
 .paths { grid-template-columns: repeat(3, 1fr); }
-.sec { margin-top: 64px; }
+.sec { margin-top: 60px; }
+.sec h2 { font-size: 46px; }
 .about { max-width: 760px; }
+.trial { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.trial .steps { margin-top: 0; }
 }
 </style>
 </head>
 <body>
 <main class="wrap">
 
+<div class="topbar">
+<a class="powered" href="https://coachtremayne.com/" aria-label="Powered by YIGHT Coach">
+<img src="client-hub/yight-icon-192.png" width="52" height="52" alt="YIGHT Coach logo" />
+<span class="pw-text">
+<span class="pw-small">Powered by</span>
+<span class="pw-big">YIGHT Coach</span>
+</span>
+</a>
+<a class="alt-link" href="links.html">All links</a>
+</div>
+
+<!-- 1. Hero + free trial CTA -->
 <section class="hero">
 <div class="hero-photo">
-<img src="coach-headshot.jpg" alt="Coach TreMayne, certified personal trainer and former CDL driver" />
+<img src="IMG_7196.jpg" alt="Coach TreMayne, certified personal trainer and former CDL driver" />
 </div>
 <div class="hero-copy">
-<header class="head">
-<h1 class="wordmark">COACH TREMAYNE</h1>
-<p class="tagline"><b>Real Coaching. Real Results. Built Around Your Life.</b></p>
-<p class="tagline">Personal training in Bowling Green, KY, and online coaching wherever life takes you.</p>
-</header>
+<p class="kicker">COACH TREMAYNE</p>
+<h1 class="hero-h1">
+<span>YOU'RE NOT TOO OLD.</span>
+<span>YOU'RE NOT TOO BUSY.</span>
+<span class="gold">YOU NEED A DAMN PLAN.</span>
+</h1>
+<p class="hero-sub"><b>Lose fat. Build strength. Get your energy back.</b> Stop starting over every Monday.</p>
 <a class="cta-main" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
-Chat with Grace
-<span class="cta-sub">Tell her your goal and she'll point you to the right path.</span>
+START YOUR FREE 7-DAY TRIAL
+<span class="cta-sub">No credit card. No commitment. No BS.</span>
 </a>
 </div>
 </section>
 
-<section class="sec" aria-labelledby="paths-h">
-<span class="eyebrow">Ways to train</span>
-<h2 id="paths-h">Pick your path</h2>
-<div class="paths">
+<!-- 2. YIGHT Coach platform showcase -->
+<section class="sec" aria-labelledby="platform-h">
+<span class="eyebrow">YIGHT Coach</span>
+<h2 id="platform-h">A real coach. Real tools.</h2>
+<div class="showcase-intro">
+<p>Your personal Client Hub keeps your training, meals, progress and check-ins in one place.</p>
+</div>
+<div class="shots">
+<figure class="shot">
+<div class="phone"><img src="demo-clienthub-today.jpg" width="390" height="844" loading="lazy" alt="YIGHT Coach Client Hub home screen" /></div>
+<figcaption><b>Client Hub</b></figcaption>
+</figure>
+<figure class="shot">
+<div class="phone"><img src="demo-workouts.jpg" width="390" height="844" loading="lazy" alt="Workout screen with exercises and tap-to-log tracking" /></div>
+<figcaption><b>Workouts</b> and tracking</figcaption>
+</figure>
+<figure class="shot">
+<div class="phone"><img src="demo-progress.jpg" width="390" height="844" loading="lazy" alt="Progress screen with weight trend and weekly check-ins" /></div>
+<figcaption><b>Progress</b> over time</figcaption>
+</figure>
+<figure class="shot">
+<div class="phone"><img src="demo-nutrition.jpg" width="390" height="844" loading="lazy" alt="Food tracker showing calories and protein for the day" /></div>
+<figcaption><b>Nutrition</b> log</figcaption>
+</figure>
+</div>
+<p class="showcase-note">Sample client with demo data.</p>
+<ul class="feat-list">
+<li><b>My Training</b>Your current program, workout by workout.</li>
+<li><b>Food Tracker &amp; Meal Plan</b>Log what you eat and see your plan for the day.</li>
+<li><b>Progress</b>Weight, consistency and check-ins over time.</li>
+<li><b>Weekly Check-in</b>Send your week to your coach in a few taps.</li>
+</ul>
+</section>
 
+<!-- 3. Gym, home and hotel training -->
+<section class="sec" aria-labelledby="train-h">
+<span class="eyebrow">Gym · Home · Hotel</span>
+<h2 id="train-h">Life happens. Train anyway.</h2>
+<div class="envs">
+<div class="env"><h3>Gym</h3><p>In-person sessions in Bowling Green, KY, at our gym or at any gym of your choice in town.</p></div>
+<div class="env"><h3>Home</h3><p>Workouts you can do in your living room with little or no equipment.</p></div>
+<div class="env"><h3>Hotel &amp; Travel</h3><p>Bodyweight training for hotel rooms and road trips, built to fit a tight schedule.</p></div>
+</div>
+
+<div class="paths">
 <a class="path" style="--c: var(--qf)" href="https://chat.coachtremayne.com">
 <span class="path-name">Quantum Flex Training</span>
 <span class="path-desc">In-person personal training and small group sessions in Bowling Green, KY. Train at our gym or at any gym of your choice in town.</span>
 <span class="path-go">Train in person →</span>
 </a>
-
 <a class="path" style="--c: var(--lane)" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
 <span class="path-name">Online Coaching</span>
 <span class="path-desc">Coaching programs ranging from 6 weeks to 12 months, built around your goals and schedule. Flexible payment options include paid-in-full, Afterpay for eligible customers, and individually arranged monthly payment plans, and HSA/FSA payments for qualifying services. Prefer a mix? Hybrid plans combine in-person and online work with the same coach.</span>
 <span class="path-go">Start a conversation →</span>
 </a>
-
 <a class="path" style="--c: var(--dd)" href="dd.html">
 <span class="path-name">Diesel &amp; Discipline</span>
 <span class="path-desc">Fitness for CDL drivers: no-gym workouts you can do at a truck stop, smarter truck-stop eating, and DOT physical prep.</span>
 <span class="path-go">For CDL drivers →</span>
 </a>
-
 </div>
 </section>
 
+<!-- 4. Seven-day free trial -->
+<section class="sec" aria-labelledby="trial-h">
+<span class="eyebrow">Free trial</span>
+<h2 id="trial-h">Give me seven days.</h2>
+<div class="trial">
+<div>
+<ol class="steps">
+<li><b>Start with Grace</b>Tap the button, tell Grace your goal, and she'll set up your trial. No credit card.</li>
+<li><b>Train for 7 days</b>Seven days of structured workouts with YIGHT Coach Client Hub access. Choose gym, home or hotel training, at beginner, intermediate or advanced level.
+<ul class="trial-benefits">
+<li>Structured workouts</li>
+<li>YIGHT Coach Client Hub access</li>
+<li>Gym, home or hotel options</li>
+</ul>
+</li>
+<li><b>Decide after day 7</b>Coach TreMayne personally follows up to discuss continuing with paid coaching. Nothing is charged automatically.</li>
+</ol>
+</div>
+<div>
+<a class="cta-main" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
+START YOUR FREE 7-DAY TRIAL
+<span class="cta-sub">No credit card. No commitment. No BS.</span>
+</a>
+<p class="cta-note">Start a chat with Grace to begin.</p>
+</div>
+</div>
+</section>
+
+<!-- 5. Client transformation (client consent confirmed) -->
+<section class="sec" aria-labelledby="tx-h">
+<span class="eyebrow">Results</span>
+<h2 id="tx-h">Real people. Real damn work.</h2>
+<p>Here's one real client's progress. Individual results vary with effort, consistency and starting point.</p>
+<figure class="tx">
+<img src="nigel-before-after.jpg" width="1906" height="1816" loading="lazy" alt="Client before and after photos, shared with permission" />
+</figure>
+</section>
+
+<!-- 6. Personal story (existing approved copy, unchanged) -->
 <section class="sec" aria-labelledby="about-h">
 <span class="eyebrow">About</span>
 <h2 id="about-h">Meet Coach TreMayne</h2>
 <div class="about">
-<img class="about-photo" src="coach-in-action.jpg" width="747" height="800" loading="lazy" alt="Coach TreMayne training a client in the gym" />
+<img class="about-photo" src="coach-in-action.jpg" width="747" height="800" alt="Coach TreMayne training a client in the gym" />
 <p><b>I didn't just build a stronger body. I rebuilt my life.</b></p>
 <p>My journey wasn't easy. I experienced poverty, personal adversity, setbacks and seven months of incarceration.</p>
 <p>But my past didn't have to determine my future.</p>
@@ -230,8 +326,28 @@ Chat with Grace
 <p>Let me help you take that next step.</p>
 <a class="cta-main" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">Start Your Transformation — Talk to Grace</a>
 </div>
-<a class="alt" href="links.html">See all programs and tools →</a>
 </section>
+
+<!-- 7. Trial FAQ and final CTA -->
+<section class="sec" aria-labelledby="faq-h">
+<span class="eyebrow">Questions</span>
+<h2 id="faq-h">Trial FAQs</h2>
+<div class="faq">
+<details><summary>Do I need a credit card?</summary><p>No. You start with Grace and don't need a card to begin.</p></details>
+<details><summary>Will I be charged after seven days?</summary><p>Nothing is charged automatically. Coach TreMayne will personally follow up to discuss continuing with paid coaching.</p></details>
+<details><summary>Who is Grace?</summary><p>Grace is the assistant who answers questions, points you to the right path and starts your trial.</p></details>
+<details><summary>Can I still train in person?</summary><p>Yes. In-person training is available in Bowling Green, KY, at our gym or at any gym of your choice in town.</p></details>
+</div>
+<div class="final">
+<h2>Stop talking about it. Let's get to work.</h2>
+<a class="cta-main" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
+START YOUR FREE 7-DAY TRIAL
+<span class="cta-sub">No credit card. No commitment. No BS.</span>
+</a>
+</div>
+</section>
+
+<a class="alt" href="links.html">See all programs and tools →</a>
 
 <nav class="socials" aria-label="Social links">
 <a class="soc" href="https://www.instagram.com/tremaynepillow" target="_blank" rel="noopener" aria-label="Instagram">
@@ -251,6 +367,7 @@ Chat with Grace
 <footer class="foot">
 <div><a href="links.html">All links</a> · <a href="reset.html">The Reset</a> · <a href="travel.html">Travel</a> · <a href="dd.html">Diesel &amp; Discipline</a></div>
 <div>© 2026 Coach TreMayne · Operated by Quantum Flex Training, LLC · <a href="privacy.html">Privacy Policy</a> · <a href="sms-terms.html">SMS Terms</a></div>
+<div class="foot-brand"><img src="client-hub/yight-icon-192.png" width="26" height="26" alt="" />Powered by YIGHT Coach</div>
 </footer>
 
 </main>
