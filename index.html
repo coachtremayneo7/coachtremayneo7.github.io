@@ -120,8 +120,11 @@ transition: transform .18s ease, background .18s ease;
 .trial-benefits li { list-style: disc; }
 
 /* Transformation (smaller, centered) */
-.tx { margin: 18px auto 0; max-width: 520px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--asphalt-2); }
-.tx img { display: block; width: 100%; height: auto; }
+.tx-grid { display: grid; gap: 14px; margin-top: 18px; align-items: start; }
+.tx { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--asphalt-2); }
+.tx img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; background: #0b0c0f; }
+.tx-cap { display: block; padding: 12px 16px; font-size: 14px; color: var(--fog); text-align: center; }
+.tx-cta { margin-top: 18px; }
 
 /* About (existing personal story, wording unchanged) */
 .about { background: var(--asphalt-2); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
@@ -171,6 +174,10 @@ body { padding: 36px 28px 56px; }
 .about { max-width: 760px; }
 .trial { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
 .trial .steps { margin-top: 0; }
+.tx-grid { grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+.tx { display: flex; flex-direction: column; }
+.tx img { flex: 0 0 auto; }
+.tx-cta { max-width: 420px; margin-left: auto; margin-right: auto; }
 }
 </style>
 </head>
@@ -304,9 +311,19 @@ START YOUR FREE 7-DAY TRIAL
 <span class="eyebrow">Results</span>
 <h2 id="tx-h">Real people. Real damn work.</h2>
 <p>Here's one real client's progress. Individual results vary with effort, consistency and starting point.</p>
+<div class="tx-grid">
 <figure class="tx">
-<img src="nigel-before-after.jpg" width="1906" height="1816" loading="lazy" alt="Client before and after photos, shared with permission" />
+<img src="nigel-before-after.jpg" width="1906" height="1816" alt="Client before and after photos, shared with permission" />
 </figure>
+<figure class="tx">
+<img src="female-transformation.jpg" width="1936" height="1936" alt="Female client before and after photos, October 2, 2026 and December 8, 2026, shared with permission" />
+<figcaption class="tx-cap">67 days of putting in the work.</figcaption>
+</figure>
+</div>
+<a class="cta-main tx-cta" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
+START YOUR FREE 7-DAY TRIAL
+<span class="cta-sub">No credit card. No commitment. No BS.</span>
+</a>
 </section>
 
 <!-- 6. Personal story (existing approved copy, unchanged) -->
