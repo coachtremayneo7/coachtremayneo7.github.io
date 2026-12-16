@@ -272,8 +272,14 @@ if (foodLink) foodLink.setAttribute("href", "/food-tracker.html" + nutQs);
 // checkin-api returns it only if the token belongs to a real client.
 upgradeContact(c);
 
-// My Training + Weekly Check-in still require BOTH a token AND a known brand — unchanged.
-if (!VALID[track]) return;
+// No known program (token only, e.g. an in-person client with no program):
+// Weekly Check-in opens the track-free check-in page, and My Training turns on only
+// if the token already has an assigned plan. Program links with a valid track are unchanged.
+if (!VALID[track]) {
+upgrade("checkin", "/checkin.html?c=" + encodeURIComponent(c), "Submit this week's check-in");
+checkAssignedPlan(c);
+return;
+}
 
 // The client's personal program link (same format their existing link uses).
 // encodeURIComponent guards the token; both cards point at the program page
@@ -299,6 +305,19 @@ var d = document.getElementById("d-" + which);
 if (d) d.textContent = desc;
 var tag = document.getElementById("tag-" + which);
 if (tag) tag.parentNode.removeChild(tag); // drop the "Personal link" badge — it's live now
+}
+
+// Activate My Training only when checkin-api reports an assigned plan for this token.
+// Token-only lookup; no plan or failure leaves the placeholder card unchanged.
+function checkAssignedPlan(token) {
+if (!window.fetch) return;
+fetch("https://checkin-api.quantumflexpt.workers.dev/workout-plan?c=" + encodeURIComponent(token))
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (data) {
+if (!data || data.has_plan !== true) return;
+upgrade("training", "/program.html?c=" + encodeURIComponent(token), "Open your training");
+})
+.catch(function () { /* keep the placeholder card */ });
 }
 
 // Ask checkin-api for the coach's text number. Only a valid client token gets one.

@@ -593,10 +593,13 @@ listEl.addEventListener("click", (e) => {
   // Program choice exists only for the tracks coach. Other coaches copy the plain client link.
   let chosenTrack = null;
   if (COACH.id === "coachtremayne") {
-    const choice = window.prompt("Choose this client's program:\n1 = Diesel & Discipline\n2 = The Reset\n3 = Travel\n\nEnter 1, 2, or 3 (Cancel to stop):");
+    const choice = window.prompt("Choose this client's program:\n0 = No program (plain link)\n1 = Diesel & Discipline\n2 = The Reset\n3 = Travel\n\nEnter 0, 1, 2, or 3 (Cancel to stop):");
     if (choice === null) return;
-    chosenTrack = ({ "1": "dd", "2": "reset", "3": "travel" })[choice.trim()];
-    if (!chosenTrack) { window.alert("Please enter 1, 2, or 3. No link was copied."); return; }
+    // "0" copies the plain client link (no track). Cancel still stops without copying.
+    if (choice.trim() !== "0") {
+      chosenTrack = ({ "1": "dd", "2": "reset", "3": "travel" })[choice.trim()];
+      if (!chosenTrack) { window.alert("Please enter 0, 1, 2, or 3. No link was copied."); return; }
+    }
   }
   const flash = (t) => { b.textContent = t; setTimeout(() => { b.textContent = CL_LABEL; b.disabled = false; }, 2500); };
   b.disabled = true; b.textContent = "Copying…";

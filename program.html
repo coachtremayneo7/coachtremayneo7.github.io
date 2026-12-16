@@ -342,6 +342,12 @@ if (!prog) {
 document.getElementById("days").innerHTML =
 `<div class="missing">This program link looks off. Use the link Coach TreMayne sent you, or reach out and he'll resend it.</div>`;
 document.querySelector(".cta").style.display = "none";
+} else if (!(params.get("track") || "").trim() && cid) {
+// No track in the link: never show the default fat-loss template as this client's workout.
+// Show a neutral note; the client's own plan replaces it only if one loads.
+document.getElementById("days").innerHTML =
+`<div class="missing">Your coach will share your program here. Check back soon.</div>`;
+tryCustomPlan(cid);
 } else {
 renderProgram(prog);
 if (cid) tryCustomPlan(cid);
