@@ -208,7 +208,10 @@ const V4ERR = {
   confirmation_required: "Confirm before resending.", confirm_not_allowed: "That confirmation isn't needed here.",
   no_step: "Nothing to send for this start.", unknown_action: "That action isn't recognised.", bad_json: "The request was incomplete.",
   bad_id: "Something is missing from this request — refresh the page.", server_error: "Something went wrong on the server. Try again.",
-  external_blocked: "Email is blocked in this environment.", send_network_error: "The email service didn't answer — it may have been sent. Check before resending."
+  external_blocked: "Email is blocked in this environment.", send_network_error: "The email service didn't answer — it may have been sent. Check before resending.",
+  waiver_pending: "The waiver isn't on file yet. Wait for the client to submit it.", coach_inactive: "Your coach account isn't active, so new enrollment links can't be issued.",
+  cash_failed: "The cash payment couldn't be recorded. Refresh and try again.", confirm_failed: "The confirmation couldn't be saved. Refresh and try again.",
+  activate_failed: "The client couldn't be activated. Refresh and check the card for the reason.", not_activatable: "This start can't be activated right now."
 };
 const V4LABEL = { PENDING: ["Waiting for waiver", "b-action"], WAIVER_ACCEPTED: ["Waiver in — payment & confirm", "b-action"],
   NEEDS_REVIEW: ["Needs your attention", "b-bad"], ACTIVATED: ["Active", "b-done"], CANCELLED: ["Cancelled", ""] };
@@ -231,9 +234,9 @@ function v4Next(s) {
 }
 function v4Links(s, key) {
   const form = "https://form.jotform.com/" + encodeURIComponent(s.form_id || "") + "?startkey=" + encodeURIComponent(key);
-  const pay = API_BASE + "/v4/pay?id=" + encodeURIComponent(s.id) + "&k=" + encodeURIComponent(key);
+  const pay = API_BASE + "/v4/checkout?id=" + encodeURIComponent(s.id) + "&k=" + encodeURIComponent(key);
   return `<div class="links"><label>Waiver and intake form (send to the client)</label><input readonly value="${esc(form)}" onfocus="this.select()">
-    ${V4.square ? `<label>Square payment link (send to the client)</label><input readonly value="${esc(pay)}" onfocus="this.select()">` : ""}
+    <label>Payment page (send to the client after the waiver)</label><input readonly value="${esc(pay)}" onfocus="this.select()">
     <p class="hint">These links hold this start's key. They stay on this page until you reload. Tap <b>${V4NEWLINKS()}</b> any time to get fresh ones; the old links then stop working.</p></div>`;
 }
 function v4Card(s) {
@@ -242,6 +245,7 @@ function v4Card(s) {
   const key = V4.keys[s.id];
   const links = key ? v4Links(s, key) : ["PENDING", "WAIVER_ACCEPTED"].includes(s.status) ? `<p class="hint">Links aren't shown on this screen. Tap <b>${V4NEWLINKS()}</b> to get fresh ones.</p>` : "";
   const a = s.actions || {}, acts = [];
+  if (a.cash_activate) acts.push(`<button class="btn primary" data-v4="cashActivate" data-id="${s.id}">Confirm cash &amp; activate</button>`);
   if (a.cash) acts.push(`<button class="btn" data-v4="cash" data-id="${s.id}">Record cash payment</button>`);
   if (a.match && V4.square) acts.push(`<button class="btn" data-v4="matchForm" data-id="${s.id}">Match Square payment</button>`);
   if (a.confirm) acts.push(`<button class="btn" data-v4="confirm" data-id="${s.id}">Confirm payment &amp; details</button>`);
@@ -259,6 +263,14 @@ function v4Card(s) {
 function v4Form() {
   const opts = V4.clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.status === "active" ? "" : " (" + esc(c.status) + ")"}</option>`).join("");
   return `<h2>Coaching starts</h2><p class="sub">1:1 and small-group clients. Each person waits for the waiver, a payment (${V4.square ? "cash or Square" : "cash"}) and your confirmation before access is switched on.</p>
+    <div class="card"><h3>Enrollment link</h3><p class="hint">Choose the coaching type and price. The client enters their own name and email, then signs the waiver. The price can't be changed by the client.</p>
+      <label>Coaching type</label><div class="seg">
+        <label><input type="radio" name="v4ipath" value="in_person" checked> In-person</label>
+        <label><input type="radio" name="v4ipath" value="online"> Online</label>
+        <label><input type="radio" name="v4ipath" value="hybrid"> Hybrid</label></div>
+      <label for="v4iamount">Price (USD)</label><input id="v4iamount" inputmode="decimal" placeholder="e.g. 40.00">
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-v4="invite">Generate enrollment link</button></div>
+      <div id="v4inviteout" role="status"></div></div>
     <div class="card"><label for="v4client">Client</label><select id="v4client"><option value="">New client</option>${opts}</select>
     <label for="v4name">Name</label><input id="v4name" autocomplete="off">
     <label for="v4email">Email</label><input id="v4email" type="email" autocomplete="off" autocapitalize="off">
@@ -310,6 +322,11 @@ $("v4").addEventListener("click", async (ev) => {
   b.disabled = true;
   try {
     if (act === "create") { await v4Create(); }
+    else if (act === "invite") { const cents = Math.round(parseFloat($("v4iamount").value) * 100);
+      const d = await v4api("/coach/v4/invites", { pathType: document.querySelector('input[name="v4ipath"]:checked').value, amountCents: Number.isFinite(cents) ? cents : null });
+      $("v4inviteout").innerHTML = `<p class="hint">Send this private link to the client. It works once and expires in 7 days.</p><input readonly value="${esc(d.url)}" onfocus="this.select()" style="width:100%">`; }
+    else if (act === "cashActivate") { const d = await v4api("/coach/v4/starts/cash-activate", { id });
+      if (d.welcome !== "SENT") alert("Client activated. The welcome email was not sent yet (" + (d.welcomeError || d.welcome) + "). Use Send welcome email on their card."); await v4Load(); }
     else if (act === "rotate") { const d = await v4api("/coach/v4/starts/rotate-key", { id }); V4.keys[id] = d.startKey; alert("New links issued. The previous links no longer work."); await v4Load(); }
     else if (act === "cash") { const st = V4.starts.find((x) => x.id === id); if (!confirm(`Record ${money(st.amount_cents, st.currency)} cash received from ${st.name}? Only tap after you have the cash.`)) return;
       await v4api("/coach/v4/starts/manual-payment", { id, idempotencyKey: "cash-" + id }); await v4Load(); }
