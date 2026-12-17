@@ -39,7 +39,8 @@
     <div id="msg" role="status" aria-live="polite"></div>
     <h2>My sessions</h2>
     <div id="mine"></div>
-    <h2>Open sessions</h2>
+    <h2 id="openTitle">Open sessions</h2>
+    <div id="moveNotice" class="notice hidden"></div>
     <div id="weekPickBox" class="row"></div>
     <div id="open"></div>
   </div>
@@ -56,6 +57,7 @@
   const WEEK_STORE = "ci_week_sel";
   function readWeek() { try { return sessionStorage.getItem(WEEK_STORE) || ""; } catch (_) { return ""; } }
   function writeWeek(k) { try { if (k) sessionStorage.setItem(WEEK_STORE, k); } catch (_) { /* storage unavailable: selection only lasts this page view */ } }
+  let moving = null, busy = false;
   let weekSel = readWeek();   // selected week (Monday key); kept across refreshes in this tab, falls back to this week or the first week with sessions
   async function load() {
     const q = "c=" + encodeURIComponent(token);
@@ -64,26 +66,38 @@
     if (!s.ok || !m.ok) { showGate(msgFor(s.error || m.error)); return; }
     state = {
       sessions: [], mine: m.data.reservations || [], eligible: !!s.data.eligible,
-      challenge_limit: s.data.challenge_limit || 3, regular_limit: s.data.regular_limit || 3, regular_enabled: !!s.data.regular_enabled,
+      challenge_eligible: !!s.data.challenge_eligible, challenge_limit: s.data.challenge_limit || 3, regular_limit: s.data.regular_limit || 3, regular_enabled: !!s.data.regular_enabled,
     };
     state.sessions = visibleSessions(s.data.sessions, state);
+    if (moving && !state.mine.some(r => r.reservation_id === moving.reservation_id && r.session_id === moving.session_id && r.reservation_status === "booked" && r.session_status === "open")) moving = null;
     render();
   }
   // Counts every booked session in the week, across categories, as the server does.
-  function weekCount(key) { return state.mine.filter((r) => r.reservation_status === "booked" && r.session_status !== "closed" && weekKey(r.starts_at) === key).length; }
+  function weekCount(key, exclude = null) { return state.mine.filter((r) => r.reservation_id !== exclude && r.reservation_status === "booked" && r.session_status !== "closed" && weekKey(r.starts_at) === key).length; }
   // Display text for a week's count. Challenge-only clients see the unchanged wording.
   function weekText(count) {
     return state.regular_enabled
       ? count + " booked (challenge sessions up to " + state.challenge_limit + ", regular sessions up to " + state.regular_limit + ")"
       : count + " of " + state.challenge_limit + " booked";
   }
-  function overlapsMine(s) { return state.mine.some((r) => r.reservation_status === "booked" && overlaps(r, s)); }
+  function overlapsMine(s, exclude = null) { return state.mine.some((r) => r.reservation_id !== exclude && r.reservation_status === "booked" && overlaps(r, s)); }
   function render() {
     if (!state.eligible) { showGate("Booking isn't open for your account yet. Contact Coach TreMayne."); return; }
     gate.classList.add("hidden"); app.classList.remove("hidden");
     const now = weekKey(new Date().toISOString());
     const thisWeek = weekCount(now);
     document.getElementById("weekline").textContent = "This week: " + weekText(thisWeek) + ".";
+    const notice = document.getElementById("moveNotice");
+    document.getElementById("openTitle").textContent = moving ? "Choose your new time" : "Open sessions";
+    notice.replaceChildren();
+    notice.classList.toggle("hidden", !moving);
+    if (moving) {
+      const note = document.createElement("p");
+      note.textContent = "Rescheduling " + fmtTime(moving.starts_at) + ". Your original booking stays reserved until the change succeeds.";
+      const back = document.createElement("button"); back.className = "secondary"; back.textContent = "Keep original"; back.disabled = busy;
+      back.onclick = () => { moving = null; render(); };
+      notice.append(note, back);
+    }
     const mineBox = document.getElementById("mine");
     mineBox.innerHTML = "";
     if (!state.mine.length) mineBox.innerHTML = '<p class="meta">No sessions booked yet.</p>';
@@ -106,12 +120,20 @@
       c.innerHTML = '<div><strong>' + fmtTime(r.starts_at) + '</strong><div class="meta">45 minutes</div></div>';
       const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Cancel";
       b.setAttribute("aria-label", "Cancel " + fmtTime(r.starts_at));
+      b.disabled = !!moving || busy;
       b.onclick = async () => {
-        if (!confirm("Cancel this session?")) return;
+        if (busy || moving || !confirm("Cancel this session?")) return;
         const res = await apiCall("POST", "/schedule/cancel", { query: "c=" + encodeURIComponent(token), body: { reservation_id: r.reservation_id } });
         if (res.ok) { setMsg(msg, "Session cancelled.", false); await load(); } else setMsg(msg, msgFor(res.error), true);
       };
-      c.appendChild(b); mineBox.appendChild(c);
+      const actions = document.createElement("div"); actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+      if (r.session_id) {
+        const move = document.createElement("button"); move.textContent = "Reschedule"; move.disabled = !!moving || busy;
+        move.setAttribute("aria-label", "Reschedule " + fmtTime(r.starts_at));
+        move.onclick = () => { moving = r; weekSel = weekKey(r.starts_at); setMsg(msg, "", false); render(); document.getElementById("openTitle").scrollIntoView({block:"start"}); };
+        actions.appendChild(move);
+      }
+      actions.appendChild(b); c.appendChild(actions); mineBox.appendChild(c);
     }
     const openBox = document.getElementById("open");
     const pickBox = document.getElementById("weekPickBox");
@@ -136,18 +158,34 @@
       openBox.appendChild(h);
       for (const s of weeks[k]) {
         const c = document.createElement("div"); c.className = "card";
-        const full = s.remaining <= 0, wk = weekCount(k) >= sessionLimit(s.category, state), ovl = overlapsMine(s);
+        const exclude = moving ? moving.reservation_id : null;
+        const limit = moving && s.category === "challenge" && !state.challenge_eligible ? state.regular_limit : sessionLimit(s.category, state);
+        const full = s.remaining <= 0, wk = weekCount(k, exclude) >= limit, ovl = overlapsMine(s, exclude);
         const notOpen = s.bookable === false && !s.mine;
         const status = s.mine ? '<span class="pill ok">Booked</span>' : notOpen ? '<span class="pill bad">Not available to your account</span>' : full ? '<span class="pill bad">Full</span>' : '<span class="pill">' + s.remaining + " of " + s.capacity + " left</span>";
         c.innerHTML = '<div><strong>' + fmtTime(s.starts_at) + '</strong><div class="meta">' + fmtHour(s.starts_at) + " to " + fmtHour(s.ends_at) + "</div></div>" + status;
         const b = document.createElement("button");
-        b.textContent = s.mine ? "Booked" : "Book";
-        b.disabled = !!(s.mine || notOpen || full || wk || ovl);
+        b.textContent = s.mine ? "Booked" : moving ? "Move here" : "Book";
+        b.disabled = !!(busy || s.mine || notOpen || full || wk || ovl);
         if (notOpen) b.title = "Not available to your account";
         if (wk && !s.mine) b.title = "Weekly limit reached";
         if (ovl && !s.mine) b.title = "Overlaps a booked session";
-        b.setAttribute("aria-label", "Book " + fmtTime(s.starts_at));
+        b.setAttribute("aria-label", (moving ? "Move to " : "Book ") + fmtTime(s.starts_at));
         b.onclick = async () => {
+          if (busy) return;
+          if (moving) {
+            const original = moving;
+            if (!confirm("Move your session from " + fmtTime(original.starts_at) + " to " + fmtTime(s.starts_at) + "?")) return;
+            busy = true; render();
+            try {
+              const result = await apiCall("POST", "/schedule/reschedule", { query: "c=" + encodeURIComponent(token), body: { reservation_id: original.reservation_id, from_session_id: original.session_id, session_id: s.id } });
+              if (result.ok) { moving = null; setMsg(msg, "Rescheduled. See you at " + fmtTime(s.starts_at) + ".", false); }
+              else setMsg(msg, result.error === "reschedule_unavailable" ? "That change is no longer available. Choose another time." : msgFor(result.error), true);
+            } finally { busy = false; }
+            await load();
+            msg.scrollIntoView({block:"center"});
+            return;
+          }
           b.disabled = true;
           const res = await apiCall("POST", "/schedule/book", { query: "c=" + encodeURIComponent(token), body: { session_id: s.id } });
           if (res.ok) { setMsg(msg, "Booked. See you at " + fmtTime(s.starts_at) + ".", false); await load(); }
