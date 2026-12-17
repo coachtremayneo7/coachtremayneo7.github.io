@@ -36,6 +36,17 @@
   input, select { font-size:16px !important; } button, select, input { min-height:44px; }
   :focus-visible { outline:3px solid #60a5fa !important; outline-offset:2px; }
   .back { color:var(--muted); text-decoration:none; font-weight:600; }
+  .v4 label { display:block; font-size:.88rem; margin:8px 0 2px; font-weight:600; }
+  .v4 input:not([type=radio]), .v4 select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; }
+  .v4 .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .v4 .seg label { margin:0; display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .v4 .seg input { width:auto; min-height:auto; }
+  .v4 .step { display:inline-block; font-size:.8rem; color:var(--muted); margin:3px 10px 3px 0; }
+  .v4 .step.on { color:#065f46; font-weight:700; }
+  .v4 .next { font-weight:700; margin-top:8px; }
+  .v4 .links input { font-size:.82rem !important; }
+  .v4 .links { background:var(--soft); border-radius:10px; padding:8px 10px; margin-top:8px; }
+  .v4 .hint { color:var(--muted); font-size:.85rem; margin:6px 0 0; }
 </style>
 </head>
 <body>
@@ -49,6 +60,7 @@
   </div>
   <div class="conn" id="conn" hidden><span>Connected ✓</span><button type="button" id="connChange">change</button></div>
   <div id="main"><p class="note">Enter your coach key, then Load.</p></div>
+  <div id="v4" class="v4"></div>
 </div>
 <script>
 // Fixed, trusted API address (S3). The coach key is only ever sent here.
@@ -57,7 +69,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 let KEY = ""; try { KEY = localStorage.getItem("ci_token") || ""; } catch (_) {}
 function setConnected(on) { $("connBar").hidden = on; $("conn").hidden = !on; }
-$("connChange").addEventListener("click", () => { KEY = ""; try { localStorage.removeItem("ci_token"); } catch (_) {} setConnected(false); $("main").innerHTML = `<p class="note">Enter your coach key, then Load.</p>`; });
+$("connChange").addEventListener("click", () => { KEY = ""; $("v4").innerHTML = ""; V4.keys = {}; try { localStorage.removeItem("ci_token"); } catch (_) {} setConnected(false); $("main").innerHTML = `<p class="note">Enter your coach key, then Load.</p>`; });
 $("load").addEventListener("click", () => { const v = $("token").value.trim(); $("token").value = ""; if (v) KEY = v; load(); });
 const ERR = { not_approvable: "This person can't be approved yet (not paid, refunded, or already approved).", not_deliverable: "Approve first.",
   sender_not_configured: "Your email sender isn't set up, so the link couldn't be emailed.", no_email: "No email address on file.",
@@ -67,11 +79,11 @@ const ERR = { not_approvable: "This person can't be approved yet (not paid, refu
   not_holdable: "This person can't be put on hold now.", not_releasable: "Nothing to release.", not_archivable: "Only refunded people can be archived here.", client_not_active: "The client isn't active.",
   refunded: "This payment was refunded (or a refund is pending) — nothing more can be sent.", refund_pending_or_done: "A refund is pending or done — this person can't be approved.",
   delivery_in_flight: "An email to this person is being sent right now — wait a minute, then refresh.", send_network_error: "The email service didn't answer — it MAY have been sent. Check before resending." };
-async function api(path, body) {
+async function api(path, body, map) {
   const r = await fetch(API_BASE + path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + KEY, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
   if (r.status === 401) { KEY = ""; try { localStorage.removeItem("ci_token"); } catch (_) {} setConnected(false); throw new Error("Key not accepted. Paste your coach key and tap Load."); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.ok === false) throw new Error(ERR[d.error] || (r.status === 404 ? "Onboarding isn't switched on yet." : `Request failed (HTTP ${r.status})`));
+  if (!r.ok || d.ok === false) { const err = new Error((map || ERR)[d.error] || (r.status === 404 ? "Onboarding isn't switched on yet." : `Request failed (HTTP ${r.status})`)); err.code = d.error || String(r.status); throw err; }
   return d;
 }
 const LABEL = { REGISTERED: ["Registered — not paid", ""], AWAITING_PAYMENT: ["Checkout opened — not paid", ""],
@@ -85,7 +97,7 @@ let DATA = { registrations: [], payments: [] };
 async function load() {
   if (!KEY) { $("main").innerHTML = `<p class="note">Enter your coach key, then Load.</p>`; return; }
   $("main").innerHTML = `<p class="note">Loading…</p>`;
-  try { DATA = await api("/coach/onboarding"); try { localStorage.setItem("ci_token", KEY); } catch (_) {} setConnected(true); render(); }
+  try { DATA = await api("/coach/onboarding"); try { localStorage.setItem("ci_token", KEY); } catch (_) {} setConnected(true); render(); v4Load(); }
   catch (e) { $("main").innerHTML = `<p class="note err">${esc(e.message)}</p>`; }
 }
 function card(r) {
@@ -169,6 +181,155 @@ $("main").addEventListener("click", async (ev) => {
       await api("/coach/onboarding/match", { id, payment_id: $("pm-" + id).value }); load();
     }
   } catch (e) { if (panel) { panel.hidden = false; panel.innerHTML = `<p class="err">${esc(e.message)}</p>`; } else alert(e.message); b.disabled = false; }
+});
+
+// ===== Coaching starts (V4): 1:1 and small group. Paid by cash or Square; access only after your confirmation and activation. =====
+const V4 = { starts: [], clients: [], integrity: null, keys: {}, square: false };
+const V4NEWLINKS = () => (V4.square ? "${V4NEWLINKS()}" : "New waiver link");
+const V4ERR = {
+  bad_path: "Choose in-person, online or hybrid.", bad_amount: "Enter an amount in dollars (more than zero).", bad_email: "That email doesn't look right.",
+  missing_name: "Enter the client's name.", bad_client: "That client couldn't be selected.", bad_currency: "Only USD is supported.",
+  not_configured: "Coaching starts aren't set up on the server yet.", not_found: "Not found — refresh the page.",
+  changed_elsewhere: "Something changed — refresh the page and check again.", not_payable: "This start can't take a payment right now.",
+  already_claimed: "That Square payment is already recorded for someone else.", duplicate_payment: "This payment is already recorded against another start.",
+  bad_payment_id: "Enter the Square payment ID exactly as it appears in Square.", square_unavailable: "Square couldn't be reached. Try again in a minute.",
+  not_completed: "Square says that payment isn't completed.", amount_mismatch: "That payment's amount doesn't match this start.",
+  payment_not_usable: "Square says that payment isn't completed, or it's for another location.",
+  payment_on_record: "Money is on record for this start. Refund it in Square first, then cancel.",
+  not_cancellable: "This start can't be cancelled right now.", reason_required: "Enter a short reason for cancelling.",
+  not_resolvable: "This start doesn't need resolving.", waiver_not_accepted: "No waiver is on record for this start yet.",
+  refunded_use_cancel: "This payment was refunded — cancel the start instead.", not_rotatable: "Links can't be renewed after activation.",
+  wrong_state: "This start isn't ready for that step yet.", coach_confirmation_missing: "Confirm the payment and details first.",
+  payment_missing: "No payment is on record yet.", client_missing: "No client record is linked to this start.",
+  refunded: "This start was refunded and can't be activated.", not_active: "The client isn't active.",
+  uncertain_needs_confirmation: "The last welcome email outcome is unknown. Check with the client before resending.",
+  delivery_in_flight: "A welcome email is being sent right now — wait, then refresh.",
+  not_deliverable: "The welcome email can't be sent in this state.", not_uncertain: "There's no unknown welcome email to confirm.",
+  confirmation_required: "Confirm before resending.", confirm_not_allowed: "That confirmation isn't needed here.",
+  no_step: "Nothing to send for this start.", unknown_action: "That action isn't recognised.", bad_json: "The request was incomplete.",
+  bad_id: "Something is missing from this request — refresh the page.", server_error: "Something went wrong on the server. Try again.",
+  external_blocked: "Email is blocked in this environment.", send_network_error: "The email service didn't answer — it may have been sent. Check before resending."
+};
+const V4LABEL = { PENDING: ["Waiting for waiver", "b-action"], WAIVER_ACCEPTED: ["Waiver in — payment & confirm", "b-action"],
+  NEEDS_REVIEW: ["Needs your attention", "b-bad"], ACTIVATED: ["Active", "b-done"], CANCELLED: ["Cancelled", ""] };
+const V4PATH = { in_person: "In-person", online: "Online", hybrid: "Hybrid" };
+const v4api = (path, body) => api(path, body, V4ERR);
+const v4err = (e) => alert(e.message);
+function v4Steps(s) {
+  return [["Waiver & intake", ["WAIVER_ACCEPTED", "NEEDS_REVIEW", "ACTIVATED"].includes(s.status)],
+    ["Paid", s.matched_payments > 0], ["Confirmed", !!s.coach_confirmed_at], ["Active", s.status === "ACTIVATED"], ["Welcome sent", s.welcome_state === "SENT"]];
+}
+function v4Next(s) {
+  if (s.status === "PENDING") return "Next: the client completes the waiver and intake form.";
+  if (s.status === "NEEDS_REVIEW") return s.review_reason === "amount_mismatch" ? "Paid a different amount. Refund it in Square, then tap Return to waiver accepted."
+    : s.review_reason === "refunded_before_activation" ? "Refunded before activation. Cancel this start." : "Needs your review.";
+  if (s.status === "WAIVER_ACCEPTED") return !s.matched_payments ? (V4.square ? "Next: take cash, or the client pays with the Square link." : "Next: take cash.") : !s.coach_confirmed_at ? "Next: confirm the payment and details." : "Next: activate the client.";
+  if (s.status === "ACTIVATED") return ({ SENT: "Done: welcome email sent.", UNCERTAIN: "Welcome email outcome unknown. Check with the client before resending.",
+    FAILED: "Welcome email NOT sent. Tap Send welcome email to try again.", SENDING: "Sending the welcome email…" })[s.welcome_state] || "Next: send the welcome email.";
+  if (s.status === "CANCELLED") return "Cancelled. Nothing is active for this start.";
+  return "";
+}
+function v4Links(s, key) {
+  const form = "https://form.jotform.com/" + encodeURIComponent(s.form_id || "") + "?startkey=" + encodeURIComponent(key);
+  const pay = API_BASE + "/v4/pay?id=" + encodeURIComponent(s.id) + "&k=" + encodeURIComponent(key);
+  return `<div class="links"><label>Waiver and intake form (send to the client)</label><input readonly value="${esc(form)}" onfocus="this.select()">
+    ${V4.square ? `<label>Square payment link (send to the client)</label><input readonly value="${esc(pay)}" onfocus="this.select()">` : ""}
+    <p class="hint">These links hold this start's key. They stay on this page until you reload. Tap <b>${V4NEWLINKS()}</b> any time to get fresh ones; the old links then stop working.</p></div>`;
+}
+function v4Card(s) {
+  const [lab, cls] = V4LABEL[s.status] || [s.status, ""];
+  const steps = s.status === "CANCELLED" ? "" : `<div>${v4Steps(s).map(([t, on]) => `<span class="step${on ? " on" : ""}">${on ? "✓ " : "○ "}${esc(t)}</span>`).join("")}</div>`;
+  const key = V4.keys[s.id];
+  const links = key ? v4Links(s, key) : ["PENDING", "WAIVER_ACCEPTED"].includes(s.status) ? `<p class="hint">Links aren't shown on this screen. Tap <b>${V4NEWLINKS()}</b> to get fresh ones.</p>` : "";
+  const a = s.actions || {}, acts = [];
+  if (a.cash) acts.push(`<button class="btn" data-v4="cash" data-id="${s.id}">Record cash payment</button>`);
+  if (a.match && V4.square) acts.push(`<button class="btn" data-v4="matchForm" data-id="${s.id}">Match Square payment</button>`);
+  if (a.confirm) acts.push(`<button class="btn" data-v4="confirm" data-id="${s.id}">Confirm payment &amp; details</button>`);
+  if (a.activate) acts.push(`<button class="btn primary" data-v4="activate" data-id="${s.id}">Activate client</button>`);
+  if (a.deliver) acts.push(`<button class="btn primary" data-v4="deliver" data-id="${s.id}">Send welcome email</button>`);
+  if (a.confirm_resend) acts.push(`<button class="btn" data-v4="resend" data-id="${s.id}">Resend welcome (client confirmed not received)</button>`);
+  if (a.resolve) acts.push(`<button class="btn primary" data-v4="resolve" data-id="${s.id}">Return to waiver accepted</button>`);
+  if (a.rotate_key) acts.push(`<button class="btn" data-v4="rotate" data-id="${s.id}">${V4NEWLINKS()}</button>`);
+  if (a.cancel) acts.push(`<button class="btn" data-v4="cancel" data-id="${s.id}">Cancel start</button>`);
+  const sub = `${esc(V4PATH[s.path_type] || s.path_type)} · ${money(s.amount_cents, s.currency)}${s.has_email ? "" : " · no email on file"}${s.matched_payments ? " · paid" : ""}${s.review_reason && s.status !== "NEEDS_REVIEW" ? "" : ""}`;
+  return `<div class="card" id="v4c-${s.id}"><div class="row between"><div><span class="nm">${esc(s.name)}</span> <span class="meta">${sub}</span></div><span class="badge ${cls}">${esc(lab)}</span></div>
+    ${steps}<div class="next">${esc(v4Next(s))}</div>${links}
+    <div class="row" style="margin-top:8px">${acts.join("")}</div><div class="panel" id="v4p-${s.id}" hidden></div></div>`;
+}
+function v4Form() {
+  const opts = V4.clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.status === "active" ? "" : " (" + esc(c.status) + ")"}</option>`).join("");
+  return `<h2>Coaching starts</h2><p class="sub">1:1 and small-group clients. Each person waits for the waiver, a payment (${V4.square ? "cash or Square" : "cash"}) and your confirmation before access is switched on.</p>
+    <div class="card"><label for="v4client">Client</label><select id="v4client"><option value="">New client</option>${opts}</select>
+    <label for="v4name">Name</label><input id="v4name" autocomplete="off">
+    <label for="v4email">Email</label><input id="v4email" type="email" autocomplete="off" autocapitalize="off">
+    <label>Coaching type</label><div class="seg">
+      <label><input type="radio" name="v4path" value="in_person" checked> In-person</label>
+      <label><input type="radio" name="v4path" value="online"> Online</label>
+      <label><input type="radio" name="v4path" value="hybrid"> Hybrid</label></div>
+    <label for="v4amount">Amount (USD)</label><input id="v4amount" inputmode="decimal" placeholder="e.g. 40.00">
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-v4="create">Start onboarding</button></div>
+    <p class="hint" id="v4msg" role="status"></p></div>`;
+}
+async function v4Load() {
+  if (!KEY) return;
+  const box = $("v4");
+  try {
+    const [s, c] = await Promise.all([v4api("/coach/v4/starts"), api("/coach/clients")]);
+    V4.starts = s.starts || []; V4.square = !!s.square_enabled; V4.integrity = s.integrity || null; V4.clients = c.clients || [];
+    if (!$("v4form")) { box.innerHTML = `<div id="v4form">${v4Form()}</div><h2>Coaching starts in progress</h2><div id="v4cards"></div>`; }
+    v4Render();
+  } catch (e) { V4.starts = []; const msg = e.code === "not_found" ? "Coaching starts aren't switched on for this account yet." : e.message; box.innerHTML = `<h2>Coaching starts</h2><p class="note err">${esc(msg)}</p>`; }
+}
+function v4Render() {
+  const S = V4.starts, open = S.filter((x) => ["PENDING", "WAIVER_ACCEPTED", "NEEDS_REVIEW"].includes(x.status)),
+    done = S.filter((x) => x.status === "ACTIVATED"), off = S.filter((x) => x.status === "CANCELLED");
+  const I = V4.integrity || {};
+  let warn = "";
+  if ((I.activated_but_not_active || []).length) warn += `<p class="note err">${I.activated_but_not_active.length} activated start(s) have an inactive client record. Check the client list before you continue.</p>`;
+  if ((I.orphan_paused_clients || []).length) warn += `<p class="note err">${I.orphan_paused_clients.length} paused client(s) have no open start. Check the client list.</p>`;
+  $("v4cards").innerHTML = warn +
+    `<p class="meta">${open.length} open · ${done.length} active · ${off.length} cancelled</p>` +
+    `<h2>Open (${open.length})</h2>` + (open.map(v4Card).join("") || `<p class="meta">None open.</p>`) +
+    `<h2>Active (${done.length})</h2>` + (done.map(v4Card).join("") || `<p class="meta">None yet.</p>`) +
+    (off.length ? `<h2>Cancelled (${off.length})</h2>` + off.map(v4Card).join("") : "");
+}
+async function v4Create() {
+  const msg = $("v4msg"); msg.textContent = "";
+  const cents = Math.round(parseFloat($("v4amount").value) * 100);
+  const clientId = $("v4client").value;
+  const body = { name: $("v4name").value.trim(), email: $("v4email").value.trim(), pathType: document.querySelector('input[name="v4path"]:checked').value, amountCents: Number.isFinite(cents) ? cents : null, currency: "USD", ...(clientId ? { clientId } : {}) };
+  const d = await v4api("/coach/v4/starts/create", body);
+  if (d.startKey) V4.keys[d.startId] = d.startKey;
+  msg.textContent = d.resumed ? "This person already has an open start, so no new links were issued. Tap New waiver & pay links on their card if you need them again." : "Started. Send the two links on the card below to the client.";
+  $("v4name").value = ""; $("v4email").value = ""; $("v4amount").value = "";
+  await v4Load();
+}
+$("v4").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-v4]"); if (!b) return;
+  const act = b.dataset.v4, id = b.dataset.id, panel = id ? $("v4p-" + id) : null;
+  b.disabled = true;
+  try {
+    if (act === "create") { await v4Create(); }
+    else if (act === "rotate") { const d = await v4api("/coach/v4/starts/rotate-key", { id }); V4.keys[id] = d.startKey; alert("New links issued. The previous links no longer work."); await v4Load(); }
+    else if (act === "cash") { const st = V4.starts.find((x) => x.id === id); if (!confirm(`Record ${money(st.amount_cents, st.currency)} cash received from ${st.name}? Only tap after you have the cash.`)) return;
+      await v4api("/coach/v4/starts/manual-payment", { id, idempotencyKey: "cash-" + id }); await v4Load(); }
+    else if (act === "matchForm") { panel.hidden = false; panel.innerHTML = `<label for="v4pay-${id}">Square payment ID</label><input id="v4pay-${id}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="hint">Only enter the ID of this person's payment in Square. The amount must match the option.</p><button class="btn primary" data-v4="match" data-id="${id}">Match payment</button>`; }
+    else if (act === "match") { const pid = $("v4pay-" + id).value.trim(); if (!pid) throw new Error("Enter the Square payment ID."); if (!confirm("Link this Square payment to this start?")) return;
+      await v4api("/coach/v4/starts/match-payment", { id, paymentId: pid }); await v4Load(); }
+    else if (act === "confirm") { if (!confirm("Confirm that the payment and details for this person are correct?")) return; await v4api("/coach/v4/starts/confirm", { id }); await v4Load(); }
+    else if (act === "activate") { if (!confirm("Activate this client? Their Hub access is switched on now.")) return; await v4api("/coach/v4/starts/activate", { id }); await v4Load(); }
+    else if (act === "deliver") { await v4api("/coach/v4/starts/deliver", { id }); await v4Load(); }
+    else if (act === "resend") { if (!confirm("Only resend if the client confirms they did NOT get the welcome email. The earlier one may have arrived.")) return;
+      await v4api("/coach/v4/starts/deliver-confirm", { id, confirm: "resend-after-uncertain" }); await v4api("/coach/v4/starts/deliver", { id }); await v4Load(); }
+    else if (act === "resolve") { if (!confirm("Return this start to waiting for payment? Refund the mismatched payment in Square first if you haven't.")) return;
+      await v4api("/coach/v4/starts/resolve", { id, action: "return_to_waiver_accepted" }); await v4Load(); }
+    else if (act === "cancel") { const reason = prompt("Why cancel this start? (only you see this)", ""); if (reason === null) return;
+      if (!reason.trim()) throw new Error("Enter a short reason for cancelling.");
+      if (!confirm("Cancel this start? This can't be undone.")) return;
+      await v4api("/coach/v4/starts/cancel", { id, reason: reason.trim() }); await v4Load(); }
+  } catch (e) { if (act === "create") $("v4msg").textContent = e.message; else v4err(e); }
+  finally { b.disabled = false; if (act !== "create" && act !== "matchForm") v4Load(); } // show the server's current state, even after a refusal
 });
 document.addEventListener("click", (e) => { if (e.target && e.target.id === "reload") load(); });
 if (KEY) load();
