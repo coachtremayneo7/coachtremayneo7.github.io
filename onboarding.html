@@ -262,8 +262,9 @@ function v4Card(s) {
 }
 function v4Form() {
   const opts = V4.clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.status === "active" ? "" : " (" + esc(c.status) + ")"}</option>`).join("");
-  return `<h2>Coaching starts</h2><p class="sub">1:1 and small-group clients. Each person waits for the waiver, a payment (${V4.square ? "cash or Square" : "cash"}) and your confirmation before access is switched on.</p>
-    <div class="card"><h3>Enrollment link</h3><p class="hint">Choose the coaching type and price. The client enters their own name and email, then signs the waiver. The price can't be changed by the client.</p>
+  return `<h2>Coaching starts</h2><p class="sub">Clients complete the waiver and payment before access is switched on. Square payments activate automatically; cash requires your confirmation.</p>
+    <div id="v4catalog"></div>
+    <div class="card"><h3>Custom-price enrollment link</h3><p class="hint">Choose the coaching type and price. The client enters their own name and email, then signs the waiver. The price can't be changed by the client.</p>
       <label>Coaching type</label><div class="seg">
         <label><input type="radio" name="v4ipath" value="in_person" checked> In-person</label>
         <label><input type="radio" name="v4ipath" value="online"> Online</label>
@@ -290,7 +291,19 @@ async function v4Load() {
     V4.starts = s.starts || []; V4.square = !!s.square_enabled; V4.integrity = s.integrity || null; V4.clients = c.clients || [];
     if (!$("v4form")) { box.innerHTML = `<div id="v4form">${v4Form()}</div><h2>Coaching starts in progress</h2><div id="v4cards"></div>`; }
     v4Render();
+    if ($("v4catalog") && !$("v4catalog").dataset.loaded) await v4CatalogLoad();
   } catch (e) { V4.starts = []; const msg = e.code === "not_found" ? "Coaching starts aren't switched on for this account yet." : e.message; box.innerHTML = `<h2>Coaching starts</h2><p class="note err">${esc(msg)}</p>`; }
+}
+async function v4CatalogLoad() {
+  const el = $("v4catalog"); if (!el) return;
+  el.dataset.loaded = "1";
+  try { v4CatalogRender(await v4api("/coach/v4/catalog")); }
+  catch(e) { if(e.code !== "not_found") el.innerHTML = '<p class="note err">Standard service prices unavailable. Custom links still work.</p>'; }
+}
+function v4CatalogRender(d) {
+  const el = $("v4catalog"); if(!el) return;
+  const fields = Object.entries(V4PATH).map(([p,label]) => `<label for="catalog-${p}">${label} price (USD)</label><input id="catalog-${p}" inputmode="decimal" placeholder="Not offered" value="${d.prices[p] == null ? "" : (d.prices[p]/100).toFixed(2)}">`).join("");
+  el.innerHTML = `<div class="card"><h3>Standard service prices</h3><p class="hint">Set prices once. Leave unavailable services blank. Share one link with prospects; they choose a service, see its price and receive their private enrollment email automatically.</p>${fields}<div class="row" style="margin-top:10px"><button class="btn primary" data-v4="catalog-save">Save prices</button></div>${d.url ? `<label for="catalog-link">Reusable enrollment link</label><input id="catalog-link" readonly value="${esc(d.url)}" onfocus="this.select()"><div class="row" style="margin-top:8px"><button class="btn" data-v4="catalog-copy">Copy enrollment link</button></div>` : ""}<p class="hint" id="catalog-status" role="status"></p></div>`;
 }
 function v4Render() {
   const S = V4.starts, open = S.filter((x) => ["PENDING", "WAIVER_ACCEPTED", "NEEDS_REVIEW"].includes(x.status)),
@@ -321,7 +334,21 @@ $("v4").addEventListener("click", async (ev) => {
   const act = b.dataset.v4, id = b.dataset.id, panel = id ? $("v4p-" + id) : null;
   b.disabled = true;
   try {
-    if (act === "create") { await v4Create(); }
+    if (act === "catalog-save") {
+      const prices = {};
+      for (const p of Object.keys(V4PATH)) {
+        const value = $("catalog-"+p).value.trim();
+        if (!value) { prices[p] = null; continue; }
+        if (!/^\d+(\.\d{1,2})?$/.test(value) || Number(value) <= 0 || Number(value) > 100000) throw new Error("Enter a valid dollar amount or leave the service blank.");
+        prices[p] = Math.round(Number(value)*100);
+      }
+      v4CatalogRender(await v4api("/coach/v4/catalog", { prices }));
+      $("catalog-status").textContent = "Prices saved.";
+    } else if (act === "catalog-copy") {
+      const link = $("catalog-link");
+      try { await navigator.clipboard.writeText(link.value); $("catalog-status").textContent = "Link copied."; }
+      catch { link.focus(); link.select(); $("catalog-status").textContent = "Select and copy the link."; }
+    } else if (act === "create") { await v4Create(); }
     else if (act === "invite") { const cents = Math.round(parseFloat($("v4iamount").value) * 100);
       const d = await v4api("/coach/v4/invites", { pathType: document.querySelector('input[name="v4ipath"]:checked').value, amountCents: Number.isFinite(cents) ? cents : null });
       $("v4inviteout").innerHTML = `<p class="hint">Send this private link to the client. It works once and expires in 7 days.</p><input readonly value="${esc(d.url)}" onfocus="this.select()" style="width:100%">`; }
@@ -346,7 +373,7 @@ $("v4").addEventListener("click", async (ev) => {
       if (!confirm("Cancel this start? This can't be undone.")) return;
       await v4api("/coach/v4/starts/cancel", { id, reason: reason.trim() }); await v4Load(); }
   } catch (e) { if (act === "create") $("v4msg").textContent = e.message; else v4err(e); }
-  finally { b.disabled = false; if (act !== "create" && act !== "matchForm") v4Load(); } // show the server's current state, even after a refusal
+  finally { b.disabled = false; if (act !== "create" && act !== "matchForm" && !act.startsWith("catalog-")) v4Load(); } // show the server's current state, even after a refusal
 });
 document.addEventListener("click", (e) => { if (e.target && e.target.id === "reload") load(); });
 if (KEY) load();
