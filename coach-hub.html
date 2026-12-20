@@ -189,11 +189,20 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <a class="calc travel" href="calculator-travel.html">Travel<small>On the road</small></a>
 </div>
 
-<!-- ===== Check-in visibility (read-only: GET /coach/checkins and the existing GET /review) ===== -->
+<!-- ===== Check-in visibility and replies (GET /review, GET /coach/checkins, POST /coach/checkins/respond) ===== -->
+<style>
+.ci-responded{font-size:12px;margin-top:8px;opacity:.85}
+.ci-prev{white-space:pre-wrap;font-size:13px;margin-top:4px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.ci-actions{margin-top:8px}
+.ci-form textarea{width:100%;box-sizing:border-box;margin-top:6px}
+.ci-btns{margin-top:6px;display:flex;gap:8px}
+.ci-err{color:#f87171;font-size:13px;margin-top:6px}
+</style>
 <div class="section-label">Check-ins</div>
 <div class="ci-bar">
 <button type="button" id="ciAttn" class="on">Needs attention</button>
 <button type="button" id="ciAll">All check-ins</button>
+<select id="ciClient" aria-label="Filter check-ins by client" hidden><option value="">All clients</option></select>
 </div>
 <div id="ciList"><div class="cli-note">Tap Load to see check-ins.</div></div>
 
@@ -753,14 +762,27 @@ msgEl("msgGo").addEventListener("click", async () => {
   }
 });
 // ==== CHECKIN VISIBILITY START ====
-// Read-only views. Needs attention = the existing pending-review queue (GET /review). All check-ins = GET /coach/checkins.
-// The Worker enforces auth (coach key) and ownership (only this coach's clients). Nothing here writes to the API.
+// Needs attention = GET /review (unchanged). All check-ins = GET /coach/checkins, with Respond = POST /coach/checkins/respond.
+// The Worker enforces auth (coach key), ownership and one response per check-in. The Hub only sends what the coach typed.
 const ciEl = document.getElementById("ciList");
 const ciAttnBtn = document.getElementById("ciAttn");
 const ciAllBtn = document.getElementById("ciAll");
+const ciClientSel = document.getElementById("ciClient");
 let ciView = "attn";
+let ciAllList = [];
+const ciSending = new Set();
+const CI_ERR = {
+  already_responded: "This check-in already has a response.",
+  in_progress: "A response for this check-in is already being sent.",
+  send_failed: "The email didn't send. Nothing was saved. Try again.",
+  sender_not_configured: "Your sender email isn't verified yet.",
+  no_recipient: "This client has no email address on file.",
+  bad_message: "Write a message first (up to 5,000 characters).",
+  not_found: "This check-in couldn't be found on your account.",
+  unauthorized: "Your coach token was rejected. Reload the page and try again."
+};
 const ciNote = (t, err) => { ciEl.innerHTML = `<div class="cli-note${err ? " err" : ""}">${esc(t)}</div>`; };
-const ciSetView = (v) => { ciView = v; ciAttnBtn.classList.toggle("on", v === "attn"); ciAllBtn.classList.toggle("on", v === "all"); };
+const ciSetView = (v) => { ciView = v; ciAttnBtn.classList.toggle("on", v === "attn"); ciAllBtn.classList.toggle("on", v === "all"); ciClientSel.hidden = v !== "all"; };
 const ciDate = (s) => (s ? esc(String(s).replace("T", " ").slice(0, 16)) : "-");
 const ciVal = (v) => (v === null || v === undefined || v === "" ? "-" : esc(v));
 const ciCard = (inner) => `<div class="ci-card">${inner}</div>`;
@@ -776,7 +798,9 @@ async function ciLoad() {
   let d;
   try { d = await r.json(); } catch (_) { return ciNote("Unexpected response from the API.", true); }
   if (ciView === "attn") return ciRenderAttn(d.pending || []);
-  return ciRenderAll(d.checkins || []);
+  ciAllList = d.checkins || [];
+  ciFillClients(ciAllList);
+  return ciRenderAll(ciAllList);
 }
 function ciRenderAttn(list) {
   if (!list.length) return ciNote("Nothing needs attention right now.");
@@ -786,19 +810,93 @@ function ciRenderAttn(list) {
      <div class="meta">Flagged ${ciDate(f.created_at)}</div>
      <a href="review.html">Open review to act</a>`)).join("");
 }
-function ciRenderAll(list) {
-  if (!list.length) return ciNote("No check-ins saved yet.");
-  ciEl.innerHTML = list.map((c) => ciCard(
-    `<div class="who">${esc(c.client_name || "Client")}</div>
-     <div class="meta">Week of ${ciVal(c.week_start)} · submitted ${ciDate(c.submitted_at)}</div>
-     <dl>
-       <dt>Workouts done</dt><dd>${ciVal(c.workouts_done)}</dd>
-       <dt>Weight</dt><dd>${ciVal(c.weight)}</dd>
-       <dt>Energy</dt><dd>${ciVal(c.energy)}</dd>
-       <dt>Source</dt><dd>${ciVal(c.source)}</dd>
-       <dt>Notes</dt><dd>${ciVal(c.notes)}</dd>
-     </dl>`)).join("");
+function ciFillClients(list) {
+  const keep = ciClientSel.value;
+  const names = [...new Map(list.map((c) => [c.client_id, c.client_name || "Client"])).entries()].sort((x, y) => x[1].localeCompare(y[1]));
+  ciClientSel.innerHTML = '<option value="">All clients</option>' + names.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
+  ciClientSel.value = names.some(([id]) => id === keep) ? keep : "";
 }
+function ciRenderAll(list) {
+  const shown = ciClientSel.value ? list.filter((c) => c.client_id === ciClientSel.value) : list;
+  if (!shown.length) return ciNote(list.length ? "No check-ins for this client." : "No check-ins saved yet.");
+  ciEl.innerHTML = shown.map((c) => {
+    const sent = c.response_status === "sent";
+    const pending = c.response_status === "sending";
+    const btn = sent ? "" : `<button type="button" class="ci-respond" data-id="${esc(c.id)}"${pending || ciSending.has(c.id) ? " disabled" : ""}>${pending ? "Response pending" : "Respond"}</button>`;
+    const status = sent ? `<div class="ci-responded">Responded ${ciDate(c.responded_at)}</div><div class="ci-prev">${esc(c.response_message || "")}</div>` : "";
+    return ciCard(
+      `<div class="who">${esc(c.client_name || "Client")}</div>
+       <div class="meta">Week of ${ciVal(c.week_start)} · submitted ${ciDate(c.submitted_at)}</div>
+       <dl>
+         <dt>Workouts done</dt><dd>${ciVal(c.workouts_done)}</dd>
+         <dt>Weight</dt><dd>${ciVal(c.weight)}</dd>
+         <dt>Energy</dt><dd>${ciVal(c.energy)}</dd>
+         <dt>Source</dt><dd>${ciVal(c.source)}</dd>
+         <dt>Notes</dt><dd>${ciVal(c.notes)}</dd>
+       </dl>
+       ${status}
+       <div class="ci-actions" data-id="${esc(c.id)}">${btn}</div>`);
+  }).join("");
+}
+function ciOpenForm(btn) {
+  btn.hidden = true;
+  const form = document.createElement("div");
+  form.className = "ci-form";
+  form.dataset.id = btn.dataset.id;
+  form.innerHTML = `<textarea rows="5" maxlength="5000" placeholder="Write your feedback to the client…" aria-label="Feedback for client"></textarea>
+    <div class="ci-btns"><button type="button" class="ci-send">Send email</button><button type="button" class="ci-cancel">Cancel</button></div>
+    <div class="ci-err" aria-live="polite"></div>`;
+  btn.parentElement.appendChild(form);
+  form.querySelector("textarea").focus();
+}
+function ciFail(form, text) {
+  form.querySelectorAll("button,textarea").forEach((el) => (el.disabled = false));
+  form.querySelector(".ci-send").textContent = "Send email";
+  form.querySelector(".ci-err").textContent = text;
+}
+async function ciSend(btn) {
+  const form = btn.closest(".ci-form");
+  const id = form.dataset.id;
+  if (ciSending.has(id)) return;
+  const message = form.querySelector("textarea").value.trim();
+  if (!message) return ciFail(form, CI_ERR.bad_message);
+  const token = tokenEl.value.trim();
+  if (!token) return ciFail(form, CI_ERR.unauthorized);
+  ciSending.add(id);
+  form.querySelectorAll("button,textarea").forEach((el) => (el.disabled = true));
+  form.querySelector(".ci-send").textContent = "Sending…";
+  form.querySelector(".ci-err").textContent = "";
+  let r, d = {};
+  try {
+    r = await fetch(`${API_BASE}/coach/checkins/respond`, { method: "POST", headers: { ...authH(token), "content-type": "application/json" }, body: JSON.stringify({ checkin_id: id, message }) });
+    try { d = await r.json(); } catch (_) { d = {}; }
+  } catch (_) {
+    ciSending.delete(id);
+    return ciFail(form, "Could not confirm delivery. Reload All check-ins before trying again.");
+  }
+  ciSending.delete(id);
+  if (r.ok && d.ok) {
+    if (ciView !== "all" || tokenEl.value.trim() !== token) return;
+    const item = ciAllList.find((c) => c.id === id);
+    if (item) { item.response_status = "sent"; item.response_message = message; item.responded_at = new Date().toISOString(); }
+    return ciRenderAll(ciAllList);
+  }
+  if (d.error === "already_responded" || d.error === "in_progress") { if (ciView === "all" && tokenEl.value.trim() === token) return ciLoad(); return; }
+  ciFail(form, CI_ERR[d.error] || "Couldn't send (HTTP " + r.status + "). Nothing was saved.");
+}
+ciEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.classList.contains("ci-respond")) return ciOpenForm(btn);
+  if (btn.classList.contains("ci-send")) return ciSend(btn);
+  if (btn.classList.contains("ci-cancel")) {
+    const form = btn.closest(".ci-form");
+    const rb = form.parentElement.querySelector(".ci-respond");
+    if (rb) rb.hidden = false;
+    form.remove();
+  }
+});
+ciClientSel.addEventListener("change", () => ciRenderAll(ciAllList));
 ciAttnBtn.addEventListener("click", () => { ciSetView("attn"); ciLoad(); });
 ciAllBtn.addEventListener("click", () => { ciSetView("all"); ciLoad(); });
 // ==== CHECKIN VISIBILITY END ====
