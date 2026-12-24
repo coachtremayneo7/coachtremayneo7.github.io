@@ -206,6 +206,14 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 </div>
 <div id="ciList"><div class="cli-note">Tap Load to see check-ins.</div></div>
 
+<!-- Client retention: read-only activity and coach-approved drafts -->
+<details id="retentionPanel" class="client" style="margin-top:14px">
+  <summary style="cursor:pointer;font-weight:700">Client retention</summary>
+  <p class="cli-note">Prioritized by last recorded workout or check-in, not actual attendance or predicted churn.</p>
+  <button type="button" class="ac-btn" id="retentionScan" disabled>Check client activity</button>
+  <div id="retentionList" aria-live="polite" style="margin-top:10px"><div class="cli-note">Load your clients first.</div></div>
+</details>
+
 <!-- ===== Clients section ===== -->
 <div class="section-label">Clients</div>
 <div class="cli-bar">
@@ -335,7 +343,82 @@ const authH = (t) => ({ authorization: `Bearer ${t}` });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const note = (t, err) => { listEl.innerHTML = `<div class="cli-note${err ? " err" : ""}">${esc(t)}</div>`; };
 
+
+ // Read-only: use the loaded coach-scoped list. No stored data or automatic messages.
+ const retentionList = document.getElementById("retentionList");
+ const retentionScan = document.getElementById("retentionScan");
+ let retentionClients = [], retentionToken = "", retentionRun = 0;
+ function retentionReset(token = "", clients = []) {
+   ++retentionRun;
+   retentionToken = token;
+   retentionClients = clients.filter(c => c.id && !(c.archived || c.archived_at || c.status === "archived" || c.active === false));
+   retentionScan.disabled = !token || !retentionClients.length;
+   retentionList.textContent = retentionClients.length ? "Tap Check client activity." : "Load your clients first.";
+ }
+ function retentionDay(value) {
+   const match = String(value || "").match(/^(\d{4}-\d{2}-\d{2})(?:$|[T ])/);
+   if (!match) return null;
+   const n = Date.parse(match[1] + "T00:00:00Z");
+   return Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === match[1] ? n : null;
+ }
+ function retentionStatus(logs, checkins, today) {
+   if (!Array.isArray(logs) || !Array.isArray(checkins)) return { rank: 2, label: "Data unavailable", detail: "One or more activity sources could not be loaded." };
+   const dates = [...logs.map(l => l.logged_on), ...checkins.map(c => c.submitted_at)]
+     .map(retentionDay).filter(n => n !== null && n <= today);
+   if (!dates.length) return { rank: 1, label: "No recorded activity", detail: "Confirm whether this client uses workout logs or check-ins." };
+   const last = Math.max(...dates), days = Math.floor((today - last) / 86400000);
+   return { rank: days >= 14 ? 4 : days >= 7 ? 3 : 0, label: days >= 14 ? "High priority" : days >= 7 ? "Needs attention" : "Recent activity",
+     detail: "Last recorded activity: " + new Date(last).toISOString().slice(0,10) + " · " + days + " day" + (days === 1 ? "" : "s") + " ago", days };
+ }
+ async function retentionRead(path, key, field) {
+   try {
+     const r = await fetch(API_BASE + path, { headers: authH(key), cache: "no-store", signal: AbortSignal.timeout(15000) });
+     if (!r.ok) return null;
+     const d = await r.json();
+     return Array.isArray(d[field]) ? d[field] : null;
+   } catch (_) { return null; }
+ }
+ retentionScan.addEventListener("click", async () => {
+   const key = tokenEl.value.trim();
+   if (!key || key !== retentionToken) { retentionReset(); return; }
+   const run = ++retentionRun, clients = retentionClients.slice();
+   retentionScan.disabled = true;
+   retentionList.textContent = "Checking " + clients.length + " clients…";
+   const now = new Date();
+   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+   const all = await retentionRead("/coach/checkins", key, "checkins");
+   const byClient = new Map();
+   if (all) for (const c of all) {
+     const id = String(c.client_id);
+     if (!byClient.has(id)) byClient.set(id, []);
+     byClient.get(id).push(c);
+   }
+   const results = [];
+   let i = 0;
+   await Promise.all(Array.from({length: Math.min(4, clients.length)}, async () => {
+     while (i < clients.length && run === retentionRun && key === tokenEl.value.trim()) {
+       const c = clients[i++];
+       const logs = await retentionRead("/coach/logs?client_id=" + encodeURIComponent(c.id), key, "logs");
+       results.push({c, ...retentionStatus(logs, all ? (byClient.get(String(c.id)) || []) : null, today)});
+     }
+   }));
+   if (run !== retentionRun) return;
+   if (key !== tokenEl.value.trim()) { retentionReset(); return; }
+   retentionScan.disabled = false;
+   results.sort((a,b) => b.rank - a.rank || (b.days || 0) - (a.days || 0) || String(a.c.name || a.c.id).localeCompare(String(b.c.name || b.c.id)));
+   const flagged = results.filter(x => x.rank >= 3).length;
+   retentionList.innerHTML = '<p class="cli-note">' + flagged + ' need follow-up · ' + results.length + ' checked</p>' + results.map(x =>
+     '<div class="ci-card"><div class="who">' + esc(x.c.name || x.c.id) + '</div>' +
+     '<div class="badges"><span class="badge ' + (x.rank >= 3 ? 'waiting' : x.rank === 0 ? 'custom' : 'standard') + '"' +
+     (x.rank === 4 ? ' style="color:#fca5a5;border-color:#ef4444;background:rgba(239,68,68,.12)"' : '') + '>' + esc(x.label) + '</span></div>' +
+     '<div class="meta">' + esc(x.detail) + '</div>' +
+     (x.rank >= 3 ? '<div class="cli-actions"><button type="button" class="sendmsg" data-retention="true" data-client="' + esc(x.c.id) + '">Draft check-in</button></div>' : '') + '</div>'
+   ).join("");
+ });
+ tokenEl.addEventListener("input", () => retentionReset());
+
 async function loadClients() {
+ retentionReset();
 if (!API_READY) return note("API host is not configured.", true);
 const token = tokenEl.value.trim();
 if (!token) return note("Enter your coach token first.", true);
@@ -354,7 +437,8 @@ clients = d.clients || [];
 } catch (e) {
 return note("Couldn't reach the API (" + e.message + "). Check your connection.", true);
 }
-if (!clients.length) return note("No clients yet.");
+if (token === tokenEl.value.trim()) retentionReset(token, clients);
+ if (!clients.length) return note("No clients yet.");
 clients.sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
 
 // 2) pending flags (optional enrichment). If it fails, we still show clients — just no 'waiting' badge.
@@ -689,9 +773,10 @@ msgModal.addEventListener("click", (e) => { if (e.target === msgModal) msgClose(
 ["msgSubject", "msgBody"].forEach((id) => msgEl(id).addEventListener("input", msgRender));
 msgEl("msgConfirm").addEventListener("change", msgRender);
 
-listEl.addEventListener("click", async (e) => {
+document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("button.sendmsg");
-  if (!b) return;
+  if (!b || !b.closest("#cliList, #retentionList")) return;
+  if (b.dataset.retention === "true" && tokenEl.value.trim() !== retentionToken) return;
   const token = tokenEl.value.trim();
   if (!token || !API_READY) return;
   const ctx = { seq: ++msgSeq, clientId: b.dataset.client, canSend: false };
@@ -708,6 +793,11 @@ listEl.addEventListener("click", async (e) => {
     if (msgCtx !== ctx) return; // closed or switched while loading: ignore
     if (!d || !d.client) return msgNote(MSG_ERR[r.status === 404 ? "not_found" : r.status === 401 ? "unauthorized" : ""] || "Couldn't load this client.", true);
     msgEl("msgTo").textContent = d.client.name || "Client";
+    if (b.dataset.retention === "true" && !msgEl("msgSubject").value && !msgEl("msgBody").value) {
+      const first = String(d.client.name || "").trim().split(/\s+/)[0];
+      msgEl("msgSubject").value = "Quick check-in";
+      msgEl("msgBody").value = (first ? "Hey " + first + ", " : "Hey, ") + "just checking in. How has training been going? Anything getting in the way or anything I can help with? Let me know so we can get a game plan together.";
+    }
     msgEl("msgEmail").textContent = d.client.email || "No registered email";
     if (!d.client.can_send) { msgNote(d.client.archived ? MSG_ERR.client_archived : MSG_ERR.no_email, true); return; }
     ctx.canSend = true;
