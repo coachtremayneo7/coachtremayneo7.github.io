@@ -95,6 +95,13 @@ background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--mute
 .cli-actions button.sendmsg { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
 background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 .cli-actions button.sendmsg:disabled { opacity:.6; cursor:default; }
+.cli-actions button.sendtext { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer; background:rgba(47,178,106,.14); border:1px solid var(--reset); color:#5fd394; }
+#textDialog::backdrop { background:rgba(0,0,0,.65); }
+#textDialog { background:var(--card); color:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; width:min(440px,calc(100% - 32px)); max-height:85dvh; overflow:auto; }
+#textDialog label { display:block; font-size:14px; margin:12px 0 4px; }
+#textDialog input, #textDialog textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0b0f14; color:#fff; font:inherit; font-size:16px; }
+#textDialog button { padding:11px; border-radius:10px; background:var(--bg); color:#fff; border:1px solid var(--line); font-size:14px; font-weight:700; cursor:pointer; }
+#textDialog #textOpen { background:rgba(47,178,106,.14); border-color:var(--reset); color:#5fd394; }
 .cli-actions button.bklink:disabled { opacity:.6; cursor:default; }
 
 /* Client finder: local-only filtering of already-loaded client cards. */
@@ -272,6 +279,19 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <button type="button" id="msgGo" disabled style="width:100%;padding:12px;border-radius:11px;font-weight:700;font-size:15px;cursor:pointer;background:rgba(139,124,246,.2);border:1px solid #8b7cf6;color:#fff">Send message</button>
 <div id="msgNote" class="cli-note"></div>
 </div></div>
+<dialog id="textDialog" aria-labelledby="textTitle">
+  <div style="display:flex;justify-content:space-between;align-items:center"><strong id="textTitle">Text client</strong><button type="button" id="textClose">Close</button></div>
+  <p id="textName" style="font-weight:700"></p>
+  <form id="textForm" autocomplete="off">
+    <label for="textPhone">Client's mobile number</label>
+    <input id="textPhone" type="tel" inputmode="tel" required maxlength="30" placeholder="Enter recipient number" autocomplete="off">
+    <label for="textBody">Message</label>
+    <textarea id="textBody" required rows="5" maxlength="1600" placeholder="Write your text"></textarea>
+    <p class="cli-note">Use a number you have permission to text. Review the recipient and choose your texting line in Messages. Nothing is sent or saved by the Hub.</p>
+    <div style="display:flex;gap:8px"><button type="button" id="textCopy" style="flex:1">Copy text</button><button type="submit" id="textOpen" style="flex:1">Open Messages</button></div>
+    <div id="textNote" class="cli-note" aria-live="polite">If Messages opens without the draft, copy and paste it.</div>
+  </form>
+</dialog>
 <div id="foodModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:50;padding:16px">
 <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:85vh;overflow:auto;box-sizing:border-box">
 <div style="display:flex;justify-content:space-between;align-items:center"><strong>Nutrition, last 30 days</strong><button type="button" id="foodX" style="background:none;border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Close</button></div>
@@ -412,7 +432,7 @@ const note = (t, err) => { listEl.innerHTML = `<div class="cli-note${err ? " err
      '<div class="badges"><span class="badge ' + (x.rank >= 3 ? 'waiting' : x.rank === 0 ? 'custom' : 'standard') + '"' +
      (x.rank === 4 ? ' style="color:#fca5a5;border-color:#ef4444;background:rgba(239,68,68,.12)"' : '') + '>' + esc(x.label) + '</span></div>' +
      '<div class="meta">' + esc(x.detail) + '</div>' +
-     (x.rank >= 3 ? '<div class="cli-actions"><button type="button" class="sendmsg" data-retention="true" data-client="' + esc(x.c.id) + '">Draft check-in</button></div>' : '') + '</div>'
+     (x.rank >= 3 ? '<div class="cli-actions"><button type="button" class="sendmsg" data-retention="true" data-client="' + esc(x.c.id) + '">Draft check-in</button><button type="button" class="sendtext" data-retention="true" data-client="' + esc(x.c.id) + '">Draft text</button></div>' : '') + '</div>'
    ).join("");
  });
  tokenEl.addEventListener("input", () => retentionReset());
@@ -468,6 +488,7 @@ ${waiting.has(c.id) ? `<span class="badge waiting">Check-in waiting</span>` : ``
 <a class="photos" href="coach-photos.html?client=${encodeURIComponent(c.id)}">Photos</a>
 <a class="meals" href="meal-plans.html">Meals</a>
 <button type="button" class="sendmsg" data-client="${esc(c.id)}">Send message</button>
+${retentionClients.some(x => x.id === c.id) ? `<button type="button" class="sendtext" data-client="${esc(c.id)}">Send text</button>` : ``}
 <button type="button" class="bklink" data-client="${esc(c.id)}">Copy booking link</button>
 <button type="button" class="clink" data-client="${esc(c.id)}">Copy client link</button>
 <button type="button" class="editc" data-client="${esc(c.id)}">Edit client</button>
@@ -1103,6 +1124,69 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     } finally {
       editSave.disabled = false;
     }
+  });
+})();
+</script>
+<script>
+// Coach Text V1: local composer only; device messaging app controls the sender and sending.
+(function () {
+  const el = id => document.getElementById(id);
+  const dialog = el("textDialog"), phone = el("textPhone"), body = el("textBody"), note = el("textNote");
+  let key = "";
+  const hint = "If Messages opens without the draft, copy and paste it.";
+  function reset() {
+    key = ""; phone.value = ""; body.value = ""; el("textName").textContent = ""; note.textContent = hint;
+  }
+  function close() { if (dialog.open) dialog.close(); reset(); }
+  dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
+  el("textClose").addEventListener("click", close);
+  tokenEl.addEventListener("input", close);
+  el("load").addEventListener("click", close);
+  function normalizeNumber(raw) {
+    const s = String(raw || "").trim();
+    if (!/^\+?[\d\s().-]+$/.test(s)) return null;
+    const digits = s.replace(/\D/g, "");
+    if (s.startsWith("+")) return /^[1-9]\d{7,14}$/.test(digits) ? "+" + digits : null;
+    if (/^[2-9]\d{9}$/.test(digits)) return "+1" + digits;
+    if (/^1[2-9]\d{9}$/.test(digits)) return "+" + digits;
+    return null;
+  }
+  function smsUrl(number, message, apple) {
+    return "sms:" + number + (apple ? "&body=" : "?body=") + encodeURIComponent(message);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("button.sendtext");
+    if (!b || !b.closest("#cliList, #retentionList")) return;
+    const token = tokenEl.value.trim();
+    if (!token || token !== retentionToken || !retentionClients.some(c => String(c.id) === b.dataset.client)) return;
+    const name = b.closest(".client, .ci-card")?.querySelector(".name, .who")?.textContent || "Client";
+    reset(); key = token;
+    el("textName").textContent = name;
+    if (b.dataset.retention === "true") {
+      const first = name.trim().split(/\s+/)[0];
+      body.value = "Hey " + first + ", just checking in. How has training been going? Anything getting in the way or anything I can help with? Let me know so we can get a game plan together.";
+    }
+    dialog.showModal();
+  });
+  el("textCopy").addEventListener("click", async () => {
+    if (!key || key !== tokenEl.value.trim() || !body.value.trim()) return;
+    const message = body.value;
+    try {
+      await navigator.clipboard.writeText(message);
+      if (dialog.open && body.value === message) note.textContent = "Copied. Paste in Messages if needed.";
+    } catch (_) {
+      if (dialog.open) { body.focus(); body.select(); note.textContent = "Select and copy the message manually."; }
+    }
+  });
+  el("textForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!key || key !== tokenEl.value.trim()) { close(); return; }
+    const number = normalizeNumber(phone.value), message = body.value.trim();
+    if (!number) { note.textContent = "Enter a valid 10-digit US number or an international number starting with +."; phone.focus(); return; }
+    if (!message) { note.textContent = "Enter a message first."; body.focus(); return; }
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    note.textContent = "Review the recipient and send from your Messages app. " + hint;
+    window.location.href = smsUrl(number, message, apple);
   });
 })();
 </script>
