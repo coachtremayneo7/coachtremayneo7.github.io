@@ -1132,16 +1132,17 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
 (function () {
   const el = id => document.getElementById(id);
   const dialog = el("textDialog"), phone = el("textPhone"), body = el("textBody"), note = el("textNote");
-  let key = "";
+  let key = "", lookupVersion = 0;
   const hint = "If Messages opens without the draft, copy and paste it.";
   function reset() {
-    key = ""; phone.value = ""; body.value = ""; el("textName").textContent = ""; note.textContent = hint;
+    ++lookupVersion; key = ""; phone.value = ""; body.value = ""; el("textName").textContent = ""; note.textContent = hint;
   }
   function close() { if (dialog.open) dialog.close(); reset(); }
   dialog.addEventListener("close", () => { if (!dialog.open) reset(); });
   el("textClose").addEventListener("click", close);
   tokenEl.addEventListener("input", close);
   el("load").addEventListener("click", close);
+  phone.addEventListener("input", () => { ++lookupVersion; note.textContent = hint; });
   function normalizeNumber(raw) {
     const s = String(raw || "").trim();
     if (!/^\+?[\d\s().-]+$/.test(s)) return null;
@@ -1151,6 +1152,41 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     if (/^1[2-9]\d{9}$/.test(digits)) return "+" + digits;
     return null;
   }
+  // Use only the existing coach-scoped contact and onboarding records. Never match by name/email.
+  function onboardingPhone(data, id) {
+    if (!Array.isArray(data?.registrations)) return null;
+    const linked = data.registrations.filter(r => r && String(r.client_id ?? "") === id &&
+      ["APPROVED", "LINK_SENT", "DELIVERY_FAILED"].includes(r.status) && !r.on_hold &&
+      ["NONE", "PARTIAL"].includes(r.refund_state || "NONE"));
+    const numbers = [...new Set(linked.map(r => normalizeNumber(r.phone)).filter(Boolean))];
+    return numbers.length === 1 ? numbers[0] : null;
+  }
+  async function readContact(path, token) {
+    try {
+      const r = await fetch(API_BASE + path, {headers: authH(token), cache:"no-store"});
+      return r.ok ? await r.json() : null;
+    } catch (_) { return null; }
+  }
+  async function fillPhone(client, token) {
+    const version = ++lookupVersion, id = String(client.id);
+    const current = () => dialog.open && key === token && tokenEl.value.trim() === token && lookupVersion === version && !phone.value;
+    if (!current()) return;
+    note.textContent = "Looking for the client's saved number…";
+    const contact = await readContact("/coach/client-contact?client_id=" + encodeURIComponent(id), token);
+    if (!current()) return;
+    if (!contact?.client || contact.client.archived || (contact.client.id != null && String(contact.client.id) !== id)) {
+      note.textContent = "Couldn't verify a saved number. Enter the recipient manually. " + hint;
+      return;
+    }
+    let number = normalizeNumber(contact.client.phone);
+    if (!number) {
+      const data = await readContact("/coach/onboarding", token);
+      if (!current()) return;
+      number = onboardingPhone(data, id);
+    }
+    if (number) { phone.value = number; note.textContent = "Saved number found. Confirm the recipient before sending. " + hint; }
+    else note.textContent = "No unique saved number found. Enter the recipient manually. " + hint;
+  }
   function smsUrl(number, message, apple) {
     return "sms:" + number + (apple ? "&body=" : "?body=") + encodeURIComponent(message);
   }
@@ -1158,7 +1194,8 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     const b = e.target.closest && e.target.closest("button.sendtext");
     if (!b || !b.closest("#cliList, #retentionList")) return;
     const token = tokenEl.value.trim();
-    if (!token || token !== retentionToken || !retentionClients.some(c => String(c.id) === b.dataset.client)) return;
+    const client = retentionClients.find(c => String(c.id) === b.dataset.client);
+    if (!token || token !== retentionToken || !client) return;
     const name = b.closest(".client, .ci-card")?.querySelector(".name, .who")?.textContent || "Client";
     reset(); key = token;
     el("textName").textContent = name;
@@ -1167,6 +1204,7 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
       body.value = "Hey " + first + ", just checking in. How has training been going? Anything getting in the way or anything I can help with? Let me know so we can get a game plan together.";
     }
     dialog.showModal();
+    fillPhone(client, token);
   });
   el("textCopy").addEventListener("click", async () => {
     if (!key || key !== tokenEl.value.trim() || !body.value.trim()) return;
