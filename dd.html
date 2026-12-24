@@ -333,7 +333,7 @@ section{padding:52px 0}
 
 <div class="cluster">
 <div class="gauge"><div class="num" data-count="10">0</div><div class="lbl">Min per truck-stop set</div></div>
-<div class="gauge"><div class="num">24/7</div><div class="lbl">AI coach access</div></div>
+<div class="gauge"><div class="num">24/7</div><div class="lbl">Ask about coaching with Grace</div></div>
 </div>
 </div>
 </section>
@@ -486,52 +486,22 @@ Your browser can't play this video.
 <div class="panel">
 <span class="eyebrow">Want me in your corner?</span>
 <h2>Work with me 1-on-1.</h2>
-<p class="pitch">The program gets you moving on your own. This is different: I build the plan around <b>your body, your truck, and your hours</b> — then I stay on you every week so you don't quit when the road gets long.</p>
+<p class="pitch">I build your coaching plan around <b>your body, your truck, and your hours</b> — then I stay on you every week so you don't quit when the road gets long.</p>
 <ul>
 <li>A plan built around your route, your DOT timeline, and your body</li>
 <li>Weekly check-ins — I adjust as your miles and schedule change</li>
 <li>Me in your corner by text, so you stay accountable from the road</li>
 </ul>
 <div class="acts">
-<a class="btn btn-solid" href="tel:+12709433164">📞 Call to book a free intro — (270) 943-3164</a>
+<a class="btn btn-solid" href="tel:+12709433164">📞 Call to discuss coaching — (270) 943-3164</a>
 <a class="tel" href="https://coachtremayne.com/dd-rates.html" target="_blank" rel="noopener">See what coaching includes →</a>
 </div>
 </div>
 </div>
 </section>
 
-<!-- COACH TERMINAL -->
-<section class="coach" id="coach">
-<div class="wrap">
-<div class="sec-head" style="margin:0 auto 40px;text-align:center;max-width:560px">
-<span class="eyebrow" style="justify-content:center">AI-powered · Driver-tuned</span>
-<h2>Ask Coach — onboard</h2>
-<p>Instant workouts, truck-stop meal calls, and straight answers — powered by AI, run on Coach TreMayne's playbook.</p>
-</div>
-<div class="term">
-<div class="term-top">
-<span class="dot on"></span><span class="dot"></span><span class="dot"></span>
-<span class="title">DD-COACH // CHANNEL 19</span>
-</div>
-<div class="modes" id="modes">
-<button class="mode active" data-mode="workout">🏋️ Quick workout</button>
-<button class="mode" data-mode="food">🥗 Truck-stop meal</button>
-<button class="mode" data-mode="dot">🩺 DOT physical</button>
-<button class="mode" data-mode="start">⭐ Coaching options</button>
-</div>
-<div class="log" id="log">
-<div class="msg coach-msg">
-<div class="who">Coach TreMayne</div>
-<div class="bubble">10-4, driver. I'm Coach TreMayne — used to run the same roads you're on. Pick a mode up top or type your question. Tight on space, short on time? That's exactly what this is built for. 💪</div>
-</div>
-</div>
-<div class="row">
-<input id="input" type="text" placeholder="Type it here — e.g. 10-min workout at a rest stop" aria-label="Message Coach">
-<button class="send" id="send">SEND</button>
-</div>
-</div>
-</div>
-</section>
+<!-- Coaching conversations are handled by Grace -->
+<section class="coach" id="coach"><div class="wrap"><div class="sec-head" style="text-align:center;max-width:560px;margin:0 auto"><h2>Ready to build your plan?</h2><p>Talk to Grace about training built for your route, schedule and goals.</p><a class="btn btn-solid" href="https://chat.coachtremayne.com">Talk to Grace →</a></div></div></section>
 
 <!-- FINAL CTA -->
 <section class="final" id="start">
@@ -556,7 +526,7 @@ Your browser can't play this video.
 <div class="foot-links">
 <a href="https://instagram.com/tremaynepillow" target="_blank" rel="noopener">DM DRIVER</a>
 <a href="https://coachtremayne.com/links" target="_blank" rel="noopener">Links</a>
-<a href="#coach">Ask Coach</a>
+<a href="https://chat.coachtremayne.com">Talk to Grace</a>
 </div>
 <div class="copy">Coach TreMayne programs: <a href="https://coachtremayne.com/dd.html" style="text-decoration:underline">Diesel &amp; Discipline</a> · <a href="https://coachtremayne.com/reset.html" style="text-decoration:underline">The Reset</a> · <a href="https://coachtremayne.com/travel.html" style="text-decoration:underline">Travel</a></div>
 <div class="copy">© 2026 Coach TreMayne · Diesel &amp; Discipline · Operated by Quantum Flex Training, LLC · <a href="https://coachtremayne.com/privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="https://coachtremayne.com/sms-terms.html" style="text-decoration:underline">SMS Terms</a></div>
@@ -564,14 +534,6 @@ Your browser can't play this video.
 </footer>
 
 <script>
-/* ===========================================================
-CONFIG — point this at your live coaching Cloudflare Worker.
-Leave "" to use the built-in offline coach responses below.
-=========================================================== */
-// PASTE YOUR LIVE COACH WORKER URL BETWEEN THE QUOTES. This is the ONLY thing
-// that makes the coach answer real questions. Blank = canned offline answers.
-const API_ENDPOINT = "https://coach-tremayne-api.quantumflexpt.workers.dev";
-
 // odometer count-up on the gauges
 const io = new IntersectionObserver((entries)=>{
 entries.forEach(e=>{
@@ -584,72 +546,6 @@ io.unobserve(el);
 },{threshold:.6});
 document.querySelectorAll('.gauge .num[data-count]').forEach(el=>io.observe(el));
 
-// offline coach playbook (fires when no API_ENDPOINT set or the call fails)
-const PLAYBOOK = {
-workout:"Here's a 10-minute rest-stop circuit, no gear:\n1) 20 bodyweight squats\n2) 15 incline push-ups (hands on the bumper)\n3) 20 walking lunges around the truck\n4) 30-sec catwalk step-ups each leg\n5) 40-sec plank in the sleeper\nRun it 2x. Done before your fuel finishes pumping.",
-food:"Truck-stop meal call: skip the fried case. Grab a rotisserie or grilled chicken, a bag of pre-cut veggies, and unsalted nuts. Water or black coffee over soda/energy drinks. Hungry late? Beef jerky + string cheese holds you without the crash.",
-dot:"DOT physical coming up? Three levers that move fast: cut the sugary drinks (blood pressure + weight), walk 10 min every fuel stop, and sleep on a real schedule in the sleeper. Do that 3–4 weeks out and your numbers show up better. Want a full pre-DOT plan? Tap Coaching options.",
-start:"Let's talk coaching. Built for drivers, no gym, no gear. Best next step: chat about coaching at chat.coachtremayne.com. Prefer Instagram? DM me the word DRIVER (@tremaynepillow). 10-4?"
-};
-
-const log = document.getElementById('log');
-const input = document.getElementById('input');
-let mode = 'workout';
-
-function add(text, who){
-const wrap = document.createElement('div');
-wrap.className = 'msg ' + (who==='you'?'you':'coach-msg');
-wrap.innerHTML = '<div class="who">'+(who==='you'?'You':'Coach TreMayne')+'</div><div class="bubble"></div>';
-wrap.querySelector('.bubble').textContent = text;
-log.appendChild(wrap);
-log.scrollTop = log.scrollHeight;
-}
-
-// route a free-typed question to the closest offline blurb (fallback only)
-function routeMode(text){
-const t = text.toLowerCase();
-if(/\b(eat|meal|food|hungry|snack|wendy|mcdonald|burger|breakfast|lunch|dinner|calorie|protein|drink)\b/.test(t)) return 'food';
-if(/\b(dot|physical|blood pressure|\bbp\b|medical card|exam|numbers)\b/.test(t)) return 'dot';
-if(/\b(start|begin|sign ?up|join|coaching|enroll)\b/.test(t)) return 'start';
-if(/\b(workout|exercise|train|push|squat|lunge|plank|move|sore|muscle|circuit|stretch)\b/.test(t)) return 'workout';
-return mode; // fall back to last-selected mode
-}
-
-// trucker-voice system prompt sent to the shared coach worker
-const DD_SYSTEM = "You are Coach TreMayne of Diesel & Discipline, a fitness coach for CDL truck drivers who drove the truck yourself. Give practical, motivating advice for life on the road: quick no-gym workouts a driver can do at a truck stop, smart truck-stop and fast-food eating, and DOT physical prep. Talk plain and direct like a driver, not a gym bro. Answer in 2-3 sentences. Never use markdown. When it fits naturally, add a short nudge that the primary next step is to chat about coaching at https://chat.coachtremayne.com; you may mention DM DRIVER on Instagram (@tremaynepillow) as an alternative — do not pitch on every reply.";
-
-async function ask(text){
-add(text,'you');
-input.value='';
-const fallback = PLAYBOOK[routeMode(text)];
-if(API_ENDPOINT){
-add('…','coach');
-const pending = log.lastChild.querySelector('.bubble');
-try{
-const r = await fetch(API_ENDPOINT,{
-method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({ system: DD_SYSTEM, messages:[{role:'user',content:text}] })
-});
-const data = await r.json();
-const answer = data && data.content && data.content[0] && data.content[0].text;
-pending.textContent = answer || fallback;
-}catch(err){ pending.textContent = fallback; }
-} else {
-setTimeout(()=>add(fallback,'coach'),350);
-}
-}
-
-document.getElementById('modes').addEventListener('click',(e)=>{
-const b = e.target.closest('.mode'); if(!b) return;
-document.querySelectorAll('.mode').forEach(m=>m.classList.remove('active'));
-b.classList.add('active'); mode = b.dataset.mode;
-ask({workout:'Give me a 10-minute workout I can do right now at a truck stop.',
-food:'What should I eat at a truck stop today?',
-dot:'Help me get ready for my DOT physical.',
-start:"I'm interested in coaching options — what's my first step?"}[mode]);
-});
-document.getElementById('send').addEventListener('click',()=>{ if(input.value.trim()) ask(input.value.trim()); });
-input.addEventListener('keydown',(e)=>{ if(e.key==='Enter'&&input.value.trim()) ask(input.value.trim()); });
 </script>
 </body>
 </html>
