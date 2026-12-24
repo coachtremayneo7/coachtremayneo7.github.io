@@ -603,9 +603,9 @@ section { padding: 60px 16px; }
 <span class="badge">Custom Programs</span>
 </div>
 <div class="hero-cta">
-<a href="https://tally.so/r/1A629O" target="_blank" class="btn-gold">Work With Me</a>
-<a href="#chat" class="btn-outline">Ask Coach AI</a>
-<a href="http://tpillow.fitbudd.com" target="_blank" class="btn-outline">📱 Join My App</a>
+<a href="https://chat.coachtremayne.com" target="_blank" class="btn-gold">Work With Me</a>
+<a href="https://chat.coachtremayne.com" class="btn-outline">Talk to Grace</a>
+<a href="https://chat.coachtremayne.com" target="_blank" class="btn-outline">Talk to Grace</a>
 </div>
 </div>
 </div>
@@ -664,49 +664,8 @@ section { padding: 60px 16px; }
 </div>
 </section>
 
-<!-- AI CHAT -->
-<div class="chat-section" id="chat">
-<div class="chat-container">
-<div class="chat-header">
-<p class="section-label" style="text-align:center">AI-Powered</p>
-<h2 class="section-title" style="text-align:center">Ask Coach<br><span style="color:var(--gold)">TreMayne</span></h2>
-<p style="color:var(--gray); font-size:14px; max-width:500px; margin: 0 auto; line-height:1.7;">Get instant coaching advice, workout plans, and travel fitness tips — powered by AI, guided by Coach TreMayne's philosophy.</p>
-</div>
-
-<div class="chat-modes">
-<button class="mode-btn active" data-mode="workout" onclick="setMode(this, 'workout')">
-<div class="mode-icon">🏋️</div>
-<span class="mode-label">Workout Plan</span>
-</button>
-<button class="mode-btn" data-mode="ask" onclick="setMode(this, 'ask')">
-<div class="mode-icon">💬</div>
-<span class="mode-label">Ask Coach</span>
-</button>
-<button class="mode-btn" data-mode="new" onclick="setMode(this, 'new')">
-<div class="mode-icon">⭐</div>
-<span class="mode-label">New Client</span>
-</button>
-<button class="mode-btn" data-mode="content" onclick="setMode(this, 'content')">
-<div class="mode-icon">📱</div>
-<span class="mode-label">Content</span>
-</button>
-</div>
-
-<div class="chat-box">
-<div class="chat-messages" id="chatMessages">
-<div class="msg msg-coach">
-<strong>Coach TreMayne</strong>
-What's good! I'm Coach TreMayne — your Fit Over 40 fitness and travel coach. Select a mode above and let's get to work. Whether you need a workout plan, travel fitness tips, or just want to talk goals — I got you. 💪
-</div>
-</div>
-<div class="chat-input-row">
-<textarea class="chat-input" id="chatInput" placeholder="Type your question..." rows="1" onkeydown="handleKey(event)"></textarea>
-<button class="chat-send" id="sendBtn" onclick="sendMessage()">Send</button>
-</div>
-</div>
-</div>
-</div>
-
+<!-- Coaching inquiries -->
+<section id="chat"><p class="section-label">Talk to Grace</p><h2 class="section-title">Find your coaching path.</h2><p>Tell Grace about your goals, training experience and travel schedule.</p><a href="https://chat.coachtremayne.com" class="btn-gold">Talk to Grace</a></section>
 <!-- WORK WITH ME -->
 <section>
 <p class="section-label">Ready To Start</p>
@@ -714,8 +673,8 @@ What's good! I'm Coach TreMayne — your Fit Over 40 fitness and travel coach. S
 <p style="color:var(--gray); font-size:15px; line-height:1.8; max-width:600px; margin-bottom:40px;">Whether you're 40+ and looking to get serious, a frequent traveler who can't keep a routine, or someone who just needs a real coach in their corner — I build programs that actually work for your life.</p>
 
 <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px;">
-<a href="https://tally.so/r/1A629O" target="_blank" class="btn-gold">Apply Now</a>
-<a href="http://tpillow.fitbudd.com" target="_blank" class="btn-outline" style="margin-top:12px;">📱 Join My App Free</a>
+<a href="https://chat.coachtremayne.com" target="_blank" class="btn-gold">Apply Now</a>
+<a href="https://chat.coachtremayne.com" target="_blank" class="btn-outline" style="margin-top:12px;">Talk to Grace</a>
 </div>
 
 <div class="payment-section">
@@ -735,138 +694,13 @@ What's good! I'm Coach TreMayne — your Fit Over 40 fitness and travel coach. S
 <div class="footer-tagline">Stay Fit On The Road</div>
 <div class="footer-links">
 <a href="https://linktr.ee/CoachTreMayne" target="_blank" class="footer-link">Linktree</a>
-<a href="#chat" class="footer-link">Ask Coach AI</a>
+<a href="https://chat.coachtremayne.com" class="footer-link">Talk to Grace</a>
 <a href="#" class="footer-link">Fit Over 40</a>
 </div>
 <p class="footer-copy">© 2026 Coach TreMayne. All rights reserved.</p>
 </footer>
 
-<script>
-const WORKER_URL = 'https://coach-tremayne-api.quantumflexpt.workers.dev';
 
-const modePrompts = {
-workout: "The user wants a custom workout plan. Ask about their fitness level, available equipment, how many days per week, and any travel/location constraints. Then provide a detailed, actionable workout program.",
-ask: "The user has a general fitness or travel coaching question. Answer as Coach TreMayne — direct, motivating, practical, and expert. Focus on Fit Over 40 principles and travel-friendly solutions.",
-new: "The user is a potential new client. Welcome them warmly, ask about their goals, current fitness level, lifestyle, and travel schedule. Explain how Coach TreMayne's program works and guide them toward booking a discovery call.",
-content: "The user wants help with fitness content ideas for social media. Generate engaging post ideas, captions, or content strategies that align with Coach TreMayne's Fit Over 40 and travel fitness brand."
-};
-
-let currentMode = 'workout';
-let conversationHistory = [];
-let isLoading = false;
-
-function setMode(btn, mode) {
-document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-btn.classList.add('active');
-currentMode = mode;
-
-const labels = {
-workout: "Workout Plan mode — tell me your fitness level, equipment, and how many days you can train.",
-ask: "Ask Coach mode — what's on your mind? Fitness, travel, nutrition — ask me anything.",
-new: "New Client mode — welcome! Tell me about your goals and I'll explain how we can work together.",
-content: "Content mode — let's create some fire content for your fitness brand. What's your niche or platform?"
-};
-
-addMessage('coach', labels[mode]);
-conversationHistory = [];
-}
-
-function handleKey(e) {
-if (e.key === 'Enter' && !e.shiftKey) {
-e.preventDefault();
-sendMessage();
-}
-}
-
-function addMessage(type, text) {
-const container = document.getElementById('chatMessages');
-const div = document.createElement('div');
-div.className = `msg msg-${type}`;
-
-if (type === 'coach') {
-const formatted = text
-.replace(/#{1,3} (.+)/g, '<b style="color:var(--gold)">$1</b>')
-.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-.replace(/\*(.+?)\*/g, '<i>$1</i>')
-.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" style="color:var(--gold);text-decoration:underline;cursor:pointer;">$1</a>')
-.replace(/\n/g, '<br>');
-div.innerHTML = `<strong>Coach TreMayne</strong>${formatted}`;
-} else {
-div.textContent = text;
-}
-
-container.appendChild(div);
-container.scrollTop = container.scrollHeight;
-return div;
-}
-
-function addTyping() {
-const container = document.getElementById('chatMessages');
-const div = document.createElement('div');
-div.className = 'msg msg-coach';
-div.id = 'typingIndicator';
-div.innerHTML = `<strong>Coach TreMayne</strong><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
-container.appendChild(div);
-container.scrollTop = container.scrollHeight;
-}
-
-function removeTyping() {
-const t = document.getElementById('typingIndicator');
-if (t) t.remove();
-}
-
-async function sendMessage() {
-if (isLoading) return;
-const input = document.getElementById('chatInput');
-const text = input.value.trim();
-if (!text) return;
-
-input.value = '';
-isLoading = true;
-document.getElementById('sendBtn').disabled = true;
-
-addMessage('user', text);
-conversationHistory.push({ role: 'user', content: text });
-
-addTyping();
-
-try {
-const systemPrompt = `You are Coach TreMayne, an expert online fitness and travel coach specializing in Fit Over 40. Your tagline is "Stay Fit On The Road." You help clients with custom workout plans, travel fitness routines, nutrition advice, and motivation. You are direct, encouraging, and results-focused. Keep responses practical and actionable. Current mode context: ${modePrompts[currentMode]}`;
-
-const response = await fetch(WORKER_URL, {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({
-messages: conversationHistory,
-system: systemPrompt
-})
-});
-
-const data = await response.json();
-removeTyping();
-
-let reply = '';
-if (data.content && data.content[0] && data.content[0].text) {
-reply = data.content[0].text;
-} else if (data.error) {
-reply = `Something went wrong: ${data.error.message || 'Please try again.'}`;
-} else {
-reply = "I'm having trouble connecting right now. DM me directly at linktr.ee/CoachTreMayne!";
-}
-
-conversationHistory.push({ role: 'assistant', content: reply });
-addMessage('coach', reply);
-
-} catch (err) {
-removeTyping();
-addMessage('coach', "Connection issue — hit me up directly at linktr.ee/CoachTreMayne to get started! 💪");
-}
-
-isLoading = false;
-document.getElementById('sendBtn').disabled = false;
-input.focus();
-}
-</script>
 </body>
 </html>
 
