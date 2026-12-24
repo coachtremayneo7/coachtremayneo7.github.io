@@ -184,9 +184,10 @@ $("main").addEventListener("click", async (ev) => {
 });
 
 // ===== Coaching starts (V4): 1:1 and small group. Paid by cash or Square; access only after your confirmation and activation. =====
-const V4 = { starts: [], clients: [], integrity: null, keys: {}, square: false };
+const V4 = { starts: [], clients: [], integrity: null, keys: {}, square: false, externalPayments: false };
 const V4NEWLINKS = () => (V4.square ? "${V4NEWLINKS()}" : "New waiver link");
 const V4ERR = {
+  bad_payment_method: "Choose Venmo or Cash App.", payment_method_conflict: "A different payment is already recorded. Refresh and review the payment.",
   bad_path: "Choose in-person, online or hybrid.", bad_amount: "Enter an amount in dollars (more than zero).", bad_email: "That email doesn't look right.",
   missing_name: "Enter the client's name.", bad_client: "That client couldn't be selected.", bad_currency: "Only USD is supported.",
   not_configured: "Coaching starts aren't set up on the server yet.", not_found: "Not found — refresh the page.",
@@ -226,7 +227,7 @@ function v4Next(s) {
   if (s.status === "PENDING") return "Next: the client completes the waiver and intake form.";
   if (s.status === "NEEDS_REVIEW") return s.review_reason === "amount_mismatch" ? "Paid a different amount. Refund it in Square, then tap Return to waiver accepted."
     : s.review_reason === "refunded_before_activation" ? "Refunded before activation. Cancel this start." : "Needs your review.";
-  if (s.status === "WAIVER_ACCEPTED") return !s.matched_payments ? (V4.square ? "Next: take cash, or the client pays with the Square link." : "Next: take cash.") : !s.coach_confirmed_at ? "Next: confirm the payment and details." : "Next: activate the client.";
+  if (s.status === "WAIVER_ACCEPTED") return !s.matched_payments ? (V4.externalPayments ? "Next: confirm cash, Venmo or Cash App already received, or use Square if available." : V4.square ? "Next: take cash, or the client pays with the Square link." : "Next: take cash.") : !s.coach_confirmed_at ? "Next: confirm the payment and details." : "Next: activate the client.";
   if (s.status === "ACTIVATED") return ({ SENT: "Done: welcome email sent.", UNCERTAIN: "Welcome email outcome unknown. Check with the client before resending.",
     FAILED: "Welcome email NOT sent. Tap Send welcome email to try again.", SENDING: "Sending the welcome email…" })[s.welcome_state] || "Next: send the welcome email.";
   if (s.status === "CANCELLED") return "Cancelled. Nothing is active for this start.";
@@ -246,6 +247,10 @@ function v4Card(s) {
   const links = key ? v4Links(s, key) : ["PENDING", "WAIVER_ACCEPTED"].includes(s.status) ? `<p class="hint">Links aren't shown on this screen. Tap <b>${V4NEWLINKS()}</b> to get fresh ones.</p>` : "";
   const a = s.actions || {}, acts = [];
   if (a.cash_activate) acts.push(`<button class="btn primary" data-v4="cashActivate" data-id="${s.id}">Confirm cash &amp; activate</button>`);
+  if (a.cash_activate && V4.externalPayments) {
+    acts.push(`<button class="btn" data-v4="venmoActivate" data-id="${s.id}">Confirm Venmo &amp; activate</button>`);
+    acts.push(`<button class="btn" data-v4="cashAppActivate" data-id="${s.id}">Confirm Cash App &amp; activate</button>`);
+  }
   if (a.cash) acts.push(`<button class="btn" data-v4="cash" data-id="${s.id}">Record cash payment</button>`);
   if (a.match && V4.square) acts.push(`<button class="btn" data-v4="matchForm" data-id="${s.id}">Match Square payment</button>`);
   if (a.confirm) acts.push(`<button class="btn" data-v4="confirm" data-id="${s.id}">Confirm payment &amp; details</button>`);
@@ -255,7 +260,7 @@ function v4Card(s) {
   if (a.resolve) acts.push(`<button class="btn primary" data-v4="resolve" data-id="${s.id}">Return to waiver accepted</button>`);
   if (a.rotate_key) acts.push(`<button class="btn" data-v4="rotate" data-id="${s.id}">${V4NEWLINKS()}</button>`);
   if (a.cancel) acts.push(`<button class="btn" data-v4="cancel" data-id="${s.id}">Cancel start</button>`);
-  const sub = `${esc(V4PATH[s.path_type] || s.path_type)} · ${money(s.amount_cents, s.currency)}${s.has_email ? "" : " · no email on file"}${s.matched_payments ? " · paid" : ""}${s.review_reason && s.status !== "NEEDS_REVIEW" ? "" : ""}`;
+  const sub = `${esc(V4PATH[s.path_type] || s.path_type)} · ${money(s.amount_cents, s.currency)}${s.has_email ? "" : " · no email on file"}${s.matched_payments ? (s.payment_method ? " · paid via " + esc(s.payment_method) : " · paid") : ""}${s.review_reason && s.status !== "NEEDS_REVIEW" ? "" : ""}`;
   return `<div class="card" id="v4c-${s.id}"><div class="row between"><div><span class="nm">${esc(s.name)}</span> <span class="meta">${sub}</span></div><span class="badge ${cls}">${esc(lab)}</span></div>
     ${steps}<div class="next">${esc(v4Next(s))}</div>${links}
     <div class="row" style="margin-top:8px">${acts.join("")}</div><div class="panel" id="v4p-${s.id}" hidden></div></div>`;
@@ -288,7 +293,7 @@ async function v4Load() {
   const box = $("v4");
   try {
     const [s, c] = await Promise.all([v4api("/coach/v4/starts"), api("/coach/clients")]);
-    V4.starts = s.starts || []; V4.square = !!s.square_enabled; V4.integrity = s.integrity || null; V4.clients = c.clients || [];
+    V4.starts = s.starts || []; V4.square = !!s.square_enabled; V4.externalPayments = !!s.external_payments_enabled; V4.integrity = s.integrity || null; V4.clients = c.clients || [];
     if (!$("v4form")) { box.innerHTML = `<div id="v4form">${v4Form()}</div><h2>Coaching starts in progress</h2><div id="v4cards"></div>`; }
     v4Render();
     if ($("v4catalog") && !$("v4catalog").dataset.loaded) await v4CatalogLoad();
@@ -354,6 +359,16 @@ $("v4").addEventListener("click", async (ev) => {
       $("v4inviteout").innerHTML = `<p class="hint">Send this private link to the client. It works once and expires in 7 days.</p><input readonly value="${esc(d.url)}" onfocus="this.select()" style="width:100%">`; }
     else if (act === "cashActivate") { const d = await v4api("/coach/v4/starts/cash-activate", { id });
       if (d.welcome !== "SENT") alert("Client activated. The welcome email was not sent yet (" + (d.welcomeError || d.welcome) + "). Use Send welcome email on their card."); await v4Load(); }
+    else if (act === "venmoActivate" || act === "cashAppActivate") {
+      const st = V4.starts.find((x) => x.id === id);
+      if (!st) throw new Error("Refresh and select the client again.");
+      const method = act === "venmoActivate" ? "venmo" : "cash_app";
+      const label = method === "venmo" ? "Venmo" : "Cash App";
+      if (!confirm(`Confirm ${money(st.amount_cents, st.currency)} received via ${label} from ${st.name} and activate enrollment? Only confirm if already paid.`)) return;
+      const d = await v4api("/coach/v4/starts/external-payment-activate", { id, method });
+      if (d.welcome !== "SENT") alert("Client activated. The welcome email was not sent yet (" + (d.welcomeError || d.welcome) + "). Use Send welcome email on their card.");
+      await v4Load();
+    }
     else if (act === "rotate") { const d = await v4api("/coach/v4/starts/rotate-key", { id }); V4.keys[id] = d.startKey; alert("New links issued. The previous links no longer work."); await v4Load(); }
     else if (act === "cash") { const st = V4.starts.find((x) => x.id === id); if (!confirm(`Record ${money(st.amount_cents, st.currency)} cash received from ${st.name}? Only tap after you have the cash.`)) return;
       await v4api("/coach/v4/starts/manual-payment", { id, idempotencyKey: "cash-" + id }); await v4Load(); }
