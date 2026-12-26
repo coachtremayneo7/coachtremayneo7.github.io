@@ -223,7 +223,33 @@
     "Cable Flys",
     "Cable Flies",
     "Standing Cable Chest Fly"
-  ]
+  ],
+  ["pec-deck-fly","Pec Deck Fly","Pec Deck","Machine Chest Fly","Pec Deck Chest Fly","Pec Deck Flys","Pec Deck Flies"],
+  ["reverse-pec-deck-fly","Reverse Pec Deck Fly","Reverse Pec Deck","Reverse Pec Deck Flys","Reverse Pec Deck Flies","Rear Delt Machine Fly","Machine Rear Delt Fly"],
+  ["chest-supported-dumbbell-row","Chest-Supported Dumbbell Row","Chest Supported Dumbbell Rows","Chest Supported DB Row","Incline Bench Dumbbell Row","Chest Supported Row"],
+  ["seated-dumbbell-shoulder-press","Seated Dumbbell Shoulder Press","Seated DB Shoulder Press","Seated Dumbbell Overhead Press","Seated DB Overhead Press","Seated Dumbbell Press"],
+  ["dumbbell-front-raise","Dumbbell Front Raise","Dumbbell Front Raises","DB Front Raise","DB Front Raises","Front Raise","Front Raises"],
+  ["dumbbell-sumo-squat","Dumbbell Sumo Squat","Dumbbell Sumo Squats","DB Sumo Squat","DB Sumo Squats","Sumo Squat"],
+  ["dumbbell-step-up","Dumbbell Step-Up","Dumbbell Step Ups","DB Step Up","DB Step Ups","Dumbbell Stepup"],
+  ["bodyweight-squat","Bodyweight Squat","Bodyweight Squats","Body Weight Squat","Air Squat","Air Squats","BW Squat"],
+  ["glute-bridge","Glute Bridge","Glute Bridges","Bodyweight Glute Bridge","Floor Glute Bridge"],
+  ["lying-leg-curl","Lying Leg Curl","Lying Leg Curls","Laying Leg Curl","Laying Leg Curls","Prone Leg Curl"],
+  ["overhead-dumbbell-tricep-extension","Overhead Dumbbell Tricep Extension","Overhead Dumbbell Triceps Extension","Dumbbell Overhead Tricep Extension","DB Overhead Tricep Extension","Standing Dumbbell Tricep Extension","Overhead DB Triceps Extension"],
+  ["dumbbell-tricep-kickback","Dumbbell Tricep Kickback","Dumbbell Triceps Kickback","Dumbbell Tricep Kickbacks","DB Tricep Kickback","DB Triceps Kickbacks"],
+  ["bird-dog","Bird Dog","Bird Dogs","Birddog","Quadruped Bird Dog"],
+  ["side-plank","Side Plank","Side Planks","Side Forearm Plank"],
+  ["resistance-band-row","Resistance Band Row","Resistance Band Rows","Band Row","Band Rows","Bent Over Band Row","Resistance Band Bent Over Row"],
+  ["resistance-band-chest-press","Resistance Band Chest Press","Band Chest Press","Standing Band Chest Press","Standing Resistance Band Chest Press"],
+  ["resistance-band-lateral-walk","Resistance Band Lateral Walk","Resistance Band Lateral Walks","Band Lateral Walk","Band Lateral Walks","Lateral Band Walk","Lateral Band Walks","Banded Lateral Walk"],
+  ["resistance-band-pallof-press","Resistance Band Pallof Press","Band Pallof Press","Banded Pallof Press","Pallof Press with Band","Pallof Press Band"],
+  ["hip-abduction-machine","Hip Abduction Machine","Hip Abductor Machine","Machine Hip Abduction","Seated Hip Abduction","Hip Abductor","Abductor","Abductor Machine"],
+  ["hip-adduction-machine","Hip Adduction Machine","Hip Adductor Machine","Machine Hip Adduction","Seated Hip Adduction","Hip Adductor","Adductor","Adductor Machine"],
+  ["machine-chest-press","Machine Chest Press","Chest Press Machine","Seated Machine Chest Press","Seated Chest Press","Machine Chest Presses"],
+  ["cable-bicep-curl","Cable Bicep Curl","Cable Bicep Curls","Cable Biceps Curl","Cable Biceps Curls","Cable Curl","Cable Curls","Standing Cable Curl"],
+  ["cable-woodchop","Cable Woodchop","Cable Woodchops","Cable Wood Chop","Cable Wood Chops","Cable Woodchopper"],
+  ["cable-pallof-press","Cable Pallof Press","Pallof Press Cable","Pallof Press with Cable","Cable Paloff Press"],
+  ["cable-glute-kickback","Cable Glute Kickback","Cable Glute Kickbacks","Cable Kickback","Cable Glute","Standing Cable Glute Kickback"],
+  ["assisted-pull-up","Assisted Pull-Up","Assisted Pull-Ups","Assisted Pullup","Assisted Pullups","Machine Assisted Pull-Up","Assisted Pull Up Machine"]
 ];
   const normalize = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const lookup = new Map();
