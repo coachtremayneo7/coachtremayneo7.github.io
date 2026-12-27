@@ -249,7 +249,32 @@
   ["cable-woodchop","Cable Woodchop","Cable Woodchops","Cable Wood Chop","Cable Wood Chops","Cable Woodchopper"],
   ["cable-pallof-press","Cable Pallof Press","Pallof Press Cable","Pallof Press with Cable","Cable Paloff Press"],
   ["cable-glute-kickback","Cable Glute Kickback","Cable Glute Kickbacks","Cable Kickback","Cable Glute","Standing Cable Glute Kickback"],
-  ["assisted-pull-up","Assisted Pull-Up","Assisted Pull-Ups","Assisted Pullup","Assisted Pullups","Machine Assisted Pull-Up","Assisted Pull Up Machine"]
+  ["assisted-pull-up","Assisted Pull-Up","Assisted Pull-Ups","Assisted Pullup","Assisted Pullups","Machine Assisted Pull-Up","Assisted Pull Up Machine"],
+  ["dumbbell-floor-press","Dumbbell Floor Press","DB Floor Press","Dumbbell Floor Chest Press","Floor Dumbbell Press"],
+  ["dumbbell-reverse-curl","Dumbbell Reverse Curl","DB Reverse Curl","Reverse Dumbbell Curl","Dumbbell Reverse Bicep Curl"],
+  ["incline-dumbbell-bicep-curl","Incline Dumbbell Bicep Curl","Incline DB Bicep Curl","Incline Dumbbell Curl","Incline Dumbbell Biceps Curl"],
+  ["dumbbell-reverse-wrist-curl","Dumbbell Reverse Wrist Curl","DB Reverse Wrist Curl","Dumbbell Wrist Extension","DB Wrist Extension"],
+  ["dumbbell-forearm-rotation","Dumbbell Forearm Rotation","DB Forearm Rotation","Dumbbell Forearm Rotations","DB Forearm Rotations","Dumbbell Pronation Supination"],
+  ["dumbbell-push-press","Dumbbell Push Press","DB Push Press","Dumbbell Forward-to-Overhead Press"],
+  ["dumbbell-farmer-carry","Dumbbell Farmer Carry","DB Farmer Carry","Dumbbell Farmers Carry","Dumbbell Farmer's Carry","DB Farmers Walk","Dumbbell Farmer Walk"],
+  ["standing-dumbbell-squeeze-press","Standing Dumbbell Squeeze Press","Standing DB Squeeze Press","Dumbbell Standing Squeeze Press","Dumbbell Squeeze Press","DB Squeeze Press"],
+  ["dumbbell-zottman-curl","Dumbbell Zottman Curl","DB Zottman Curl","Zottman Curl","Dumbbell Zottman Curls"],
+  ["dumbbell-floor-tate-press","Dumbbell Floor Tate Press","DB Floor Tate Press","Dumbbell Tate Press","Floor Tate Press","DB Tate Press"],
+  ["dumbbell-serratus-press-floor","Dumbbell Serratus Press (Floor)","Dumbbell Floor Serratus Press","DB Serratus Press","Dumbbell Serratus Press","Dumbbell Serratus Punch","Supine Dumbbell Serratus Punch"],
+  ["side-lying-dumbbell-external-rotation","Side-Lying Dumbbell External Rotation","Side Lying DB External Rotation","Side Lying Dumbbell External Rotation","Dumbbell Side-Lying External Rotation"],
+  ["dumbbell-lateral-step-down","Dumbbell Lateral Step-Down","DB Lateral Step Down","Dumbbell Lateral Step Downs","Lateral Dumbbell Step Down"],
+  ["single-arm-kettlebell-clean","Single-Arm Kettlebell Clean","Single Arm KB Clean","One Arm Kettlebell Clean","Single Arm Kettlebell Clean"],
+  ["double-kettlebell-clean-and-press","Double Kettlebell Clean and Press","Double KB Clean and Press","Two Kettlebell Clean and Press","Double Kettlebell Clean & Press"],
+  ["double-kettlebell-high-pull","Double Kettlebell High Pull","Double KB High Pull","Two Kettlebell High Pull","Double Kettlebell High Pulls"],
+  ["double-kettlebell-front-rack-carry","Double Kettlebell Front Rack Carry","Double KB Front Rack Carry","Two Kettlebell Front Rack Carry","Double Kettlebell Rack Carry"],
+  ["double-kettlebell-overhead-carry","Double Kettlebell Overhead Carry","Double KB Overhead Carry","Two Kettlebell Overhead Carry"],
+  ["single-arm-kettlebell-bottoms-up-carry","Single-Arm Kettlebell Bottoms-Up Carry","Single Arm KB Bottoms Up Carry","Kettlebell Bottoms-Up Carry","KB Bottoms Up Carry","Single Arm Kettlebell Bottoms Up Carry"],
+  ["kettlebell-goblet-march","Kettlebell Goblet March","KB Goblet March","Kettlebell Goblet Marches","Goblet Kettlebell March"],
+  ["kettlebell-cossack-squat","Kettlebell Cossack Squat","KB Cossack Squat","Kettlebell Cossack Squats","Goblet Kettlebell Cossack Squat"],
+  ["kettlebell-arm-bar","Kettlebell Arm Bar","KB Arm Bar","Kettlebell Armbar","Kettlebell Arm Bar Partial Roll"],
+  ["single-arm-kettlebell-clean-and-jerk","Single-Arm Kettlebell Clean and Jerk","Single Arm KB Clean and Jerk","One Arm Kettlebell Clean and Jerk","Single Arm Kettlebell Clean & Jerk"],
+  ["kettlebell-turkish-get-up","Kettlebell Turkish Get-Up","KB Turkish Get Up","Kettlebell Full Turkish Get Up","Full Kettlebell Turkish Get-Up","Turkish Get Up"],
+  ["kettlebell-windmill","Kettlebell Windmill","KB Windmill","Kettlebell Windmills","Single Arm Kettlebell Windmill"]
 ];
   const normalize = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const lookup = new Map();
