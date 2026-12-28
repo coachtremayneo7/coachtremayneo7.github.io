@@ -946,8 +946,9 @@ function ciRenderAll(list) {
          <dt>Notes</dt><dd>${ciVal(c.notes)}</dd>
        </dl>
        ${status}
-       <div class="ci-actions" data-id="${esc(c.id)}">${btn}</div>`);
+       <div class="ci-actions" data-id="${esc(c.id)}">${btn}<button type="button" data-yt-thread="${esc(c.id)}">Conversation</button></div>`);
   }).join("");
+  if(window.yightCheckinThreadBadges)window.yightCheckinThreadBadges();
 }
 function ciOpenForm(btn) {
   btn.hidden = true;
@@ -1228,5 +1229,131 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
   });
 })();
 </script>
+
+<style>
+#yight-thread-dialog {color:#f4f6fa;background:#191e27;border:1px solid #444d5a;border-radius:16px;width:min(92vw,560px);max-height:85vh;padding:16px;overflow:auto;}
+#yight-thread-dialog::backdrop{background:rgba(0,0,0,.75)}
+#yight-thread-dialog button{min-height:42px;padding:8px 12px;border:1px solid #455367;border-radius:9px;background:#222b39;color:#fff;font:inherit;cursor:pointer}
+#yight-thread-dialog button:disabled{opacity:.5;cursor:default}
+#yight-thread-dialog .yt-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+#yight-thread-dialog .yt-head h2{margin:0;font-size:20px}
+#yight-thread-dialog .yt-list{display:grid;gap:8px}
+#yight-thread-dialog .yt-msg{padding:10px 12px;border-radius:10px;background:#252e3b;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#yight-thread-dialog .yt-msg.mine{background:#153d40}
+#yight-thread-dialog .yt-meta{color:#b7c6d3;font-size:12px;margin-bottom:5px}
+#yight-thread-dialog textarea{box-sizing:border-box;width:100%;min-height:90px;padding:10px;border-radius:9px;background:#0d1219;color:#fff;border:1px solid #48576a;font:inherit;resize:vertical}
+#yight-thread-dialog .yt-send{background:#175a50;border-color:#3d9e8d}
+#yight-thread-dialog .yt-status{color:#c1cbd8;margin:8px 0;font-size:14px}
+</style>
+<script>
+(function(){
+"use strict";
+const isCoach=!!document.getElementById("ciList");
+const token=(new URLSearchParams(location.search).get("c")||"").trim();
+if(!isCoach&&!token)return;
+const api="https://checkin-api.quantumflexpt.workers.dev"+(isCoach?"/coach/checkin-thread":"/checkin-thread");
+const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;};
+async function request(action, fields={}) {
+  const auth=isCoach?document.getElementById("token").value.trim():token;
+  if(!auth)throw Error("Open your personal Hub or enter your coach key.");
+  const headers={"content-type":"application/json"};
+  if(isCoach)headers.authorization="Bearer "+auth;
+  const response=await fetch(api,{method:"POST",headers,cache:"no-store",body:JSON.stringify({action,...fields,...(isCoach?{}:{token:auth})})});
+  let data; try{data=await response.json();}catch{throw Error("Conversation unavailable. Try again later.");}
+  if(!response.ok||!data.ok)throw Error("Conversation unavailable. Try again later.");
+  return data;
+}
+const dialog=el("dialog");dialog.id="yight-thread-dialog";dialog.setAttribute("aria-label","Check-in conversation");document.body.appendChild(dialog);
+let gen=0,active=null,clientCard=null,clientDesc=null;
+function reset(title,back){
+  dialog.replaceChildren();
+  const head=el("div",undefined,"yt-head");
+  head.append(el("h2",title));
+  const close=el("button","Close");close.type="button";close.onclick=()=>dialog.close();
+  head.append(close);dialog.append(head);
+  if(back){const b=el("button","All conversations");b.type="button";b.onclick=showList;dialog.append(b);}
+  if(!dialog.open)dialog.showModal();
+}
+function fmt(date){if(!date)return "";const raw=String(date);const d=new Date(raw.includes("T")?raw:raw.replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":d.toLocaleString();}
+async function refreshBadges(){
+  const captured=isCoach?document.getElementById("token").value.trim():token;
+  try{
+    const data=await request("list");
+    if(isCoach&&captured!==document.getElementById("token").value.trim())return;
+    const unread=new Map((data.threads||[]).map(t=>[String(t.checkin_id),Number(t.unread)||0]));
+    if(isCoach){
+      document.querySelectorAll("button[data-yt-thread]").forEach(b=>{const n=unread.get(b.dataset.ytThread)||0;b.textContent=n?"Conversation ("+n+" new)":"Conversation";});
+    }else{
+      const count=Array.from(unread.values()).reduce((a,b)=>a+b,0);
+      if(!clientCard){
+        clientCard=el("button");clientCard.type="button";clientCard.className="card";clientCard.style.cssText="text-align:left;cursor:pointer;color:inherit;font:inherit;width:100%";
+        const icon=el("div","\u{1F4AC}","ic checkin");
+        const txt=el("div",undefined,"txt");txt.append(el("div","Check-in Replies","t"));clientDesc=el("div","Read and reply to your coach","d");txt.append(clientDesc);clientCard.append(icon,txt);
+        const weekly=document.getElementById("d-checkin");if(weekly)weekly.closest(".card").after(clientCard);else return;
+        clientCard.onclick=showList;
+      }
+      clientDesc.textContent=count?count+" new "+(count===1?"message":"messages")+" from your coach":"Read and reply to your coach";
+    }
+  }catch{/* Keep existing Hub usable if thread routes are not deployed. */}
+}
+async function showList(){
+  const current=++gen;active=null;reset("Check-in Replies",false);
+  const list=el("div",undefined,"yt-list"),status=el("p","Loading…","yt-status");dialog.append(status,list);
+  try{
+    const data=await request("list");if(current!==gen||!dialog.open)return;
+    status.textContent=data.threads.length?"Choose a weekly check-in.":"No submitted check-ins yet.";
+    for(const t of data.threads){
+      const title="Week of "+t.week_start+(t.unread?" · "+t.unread+" new":t.has_feedback?" · Coach feedback":"");
+      const btn=el("button",title);btn.type="button";btn.onclick=()=>openThread(String(t.checkin_id),"Week of "+t.week_start);list.append(btn);
+    }
+  }catch(e){if(current===gen)status.textContent=e.message;}
+}
+function renderMessages(container,messages){
+  container.replaceChildren();
+  if(!messages.length){container.append(el("p","No replies yet.","yt-status"));return;}
+  for(const m of messages){
+    const mine=m.sender===(isCoach?"coach":"client");
+    const bubble=el("div",undefined,"yt-msg"+(mine?" mine":""));
+    bubble.append(el("div",(mine?"You":m.sender==="coach"?"Your coach":"Client")+(m.created_at?" · "+fmt(m.created_at):""),"yt-meta"),el("div",m.message));
+    container.append(bubble);
+  }
+}
+async function openThread(id,title){
+  const current=++gen;active=id;reset(title,!isCoach);
+  const status=el("p","Loading…","yt-status"),msgs=el("div");dialog.append(status,msgs);
+  const input=el("textarea");input.placeholder="Write a reply…";input.maxLength=5000;input.setAttribute("aria-label","Your reply");input.disabled=true;
+  const send=el("button","Send in Hub","yt-send");send.type="button";send.disabled=true;
+  const reload=el("button","Refresh");reload.type="button";
+  let sending=false,pending=null;
+  const actions=el("div");actions.style.cssText="display:flex;gap:8px;margin-top:8px";actions.append(send,reload);dialog.append(input,actions);
+  async function load(){
+    try{
+      const data=await request("open",{checkin_id:id});if(current!==gen||!dialog.open)return;
+      renderMessages(msgs,data.messages);status.textContent="";input.disabled=send.disabled=false;refreshBadges();
+    }catch(e){if(current===gen)status.textContent=e.message;}
+  }
+  reload.onclick=()=>{if(!sending)load();};
+  send.onclick=async()=>{
+    const message=input.value.trim();if(!message||sending)return;
+    if(!pending||pending.message!==message)pending={message,id:crypto.randomUUID()};
+    sending=true;input.disabled=send.disabled=reload.disabled=true;status.textContent="Sending…";
+    try{
+      const data=await request("send",{checkin_id:id,message,request_id:pending.id});
+      if(current!==gen||!dialog.open)return;
+      pending=null;input.value="";renderMessages(msgs,data.messages);status.textContent="Sent in Hub.";refreshBadges();
+    }catch(e){if(current===gen)status.textContent=e.message+" Retry to confirm the same reply.";}
+    finally{sending=false;if(current===gen){input.disabled=send.disabled=reload.disabled=false;}}
+  };
+  await load();
+}
+dialog.addEventListener("close",()=>{++gen;active=null;refreshBadges();});
+if(isCoach){
+  document.addEventListener("click",e=>{const b=e.target.closest("button[data-yt-thread]");if(b){openThread(b.dataset.ytThread,"Check-in conversation");}});
+  window.yightCheckinThreadBadges=refreshBadges;
+  refreshBadges();
+}else refreshBadges();
+})();
+</script>
+
 </body>
 </html>
