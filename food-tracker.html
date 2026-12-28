@@ -711,6 +711,7 @@ $("usdaSearch").addEventListener("click", usdaSearch);
         var messages = {
           scan_limit:"Free photo scans are used up for today. You can still log manually.",
           not_food:"No clear meal detected. Try another photo or log manually.",
+          scan_response:"AI could not return a usable meal estimate. You can still log manually.",
           scan_unavailable:"Photo scanning is temporarily unavailable. You can still log manually."
         };
         say(messages[result.error] || "Could not estimate this meal. Try another photo or log manually.");
@@ -719,7 +720,10 @@ $("usdaSearch").addEventListener("click", usdaSearch);
       $("snapName").value = result.name;
       $("snapCal").value = result.calories;
       $("snapPro").value = result.protein_g;
-      $("snapMacros").textContent = "Other rough estimates: " + result.carbs_g + "g carbs · " + result.fat_g + "g fat.";
+      var macros = [];
+      if (Number.isFinite(result.carbs_g)) macros.push(result.carbs_g + "g carbs");
+      if (Number.isFinite(result.fat_g)) macros.push(result.fat_g + "g fat");
+      $("snapMacros").textContent = macros.length ? "Other rough estimates: " + macros.join(" · ") : "Carbs and fat were not estimated.";
       review.hidden = false;
       say("Estimate ready for " + targetDay + ". Check the portions before saving.");
       image = ""; preview.removeAttribute("src"); preview.hidden = true; analyze.hidden = true;
