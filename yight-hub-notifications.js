@@ -12,7 +12,7 @@
   on.type=off.type="button";on.textContent="Enable notifications";off.textContent="Turn off";
   for(const b of [on,off])b.style.cssText="padding:10px 12px;border-radius:9px;border:1px solid #8a93a2;background:#1a1f27;color:white;cursor:pointer;margin:0 8px 4px 0;font-size:14px";
   on.disabled=true;off.hidden=true;panel.append(title,status,on,off);
-  const anchor=coach?document.querySelector(".head"):document.getElementById("card-checkin");
+  const anchor=document.querySelector(".head");
   if(!anchor)return;anchor.after(panel);
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ios&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){
