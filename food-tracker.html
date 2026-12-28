@@ -215,6 +215,34 @@
       </div>
     </div>
 
+    <div class="section-label">Photo food log</div>
+    <div class="custom" id="snapPanel">
+      <div class="custom-h">📸 Snap Your Food</div>
+      <p class="b-hint">Take or choose a meal photo. AI estimates portions and nutrition; review and edit before logging. Your photo is sent to Cloudflare AI for analysis, not saved in your food log.</p>
+      <div class="add-btns">
+        <button type="button" class="add-today" id="snapCamera">Take photo</button>
+        <button type="button" class="add-toBuild" id="snapChoose">Choose photo</button>
+      </div>
+      <input type="file" id="snapCameraFile" accept="image/*" capture="environment" hidden />
+      <input type="file" id="snapChooseFile" accept="image/*" hidden />
+      <img id="snapPreview" alt="Selected meal" hidden style="width:100%;max-height:230px;object-fit:contain;border-radius:10px;margin-top:12px" />
+      <button type="button" class="b-save" id="snapAnalyze" hidden disabled style="margin-top:10px">Analyze photo</button>
+      <p id="snapStatus" class="b-hint" role="status" aria-live="polite" style="margin-top:10px"></p>
+      <div id="snapReview" hidden>
+        <div class="custom-h">Review your estimate</div>
+        <div class="crow">
+          <label>Food and estimated portions<input id="snapName" maxlength="120" type="text" /></label>
+          <div class="two">
+            <label>Calories<input id="snapCal" type="number" inputmode="numeric" min="0" max="5000" /></label>
+            <label>Protein (g)<input id="snapPro" type="number" inputmode="decimal" min="0" max="500" /></label>
+          </div>
+        </div>
+        <p id="snapMacros" class="b-hint"></p>
+        <p class="b-hint">Adjust for actual portions, sauces, oils and ingredients. Only calories and protein are saved in the existing tracker.</p>
+        <button type="button" class="b-save" id="snapLog">Log meal</button>
+      </div>
+    </div>
+
     <div class="section-label">Add your own</div>
     <div class="custom">
       <div class="custom-h">Not on the list? Punch it in:</div>
@@ -618,6 +646,100 @@ function renderUsda(q) {
 }
 $("usdaSearch").addEventListener("click", usdaSearch);
 
+/* ---------- photo estimates: optional, no change to existing food entries ---------- */
+(function () {
+  var image = "", generation = 0, busy = false, targetDay = "";
+  var status = $("snapStatus"), analyze = $("snapAnalyze"), review = $("snapReview"), preview = $("snapPreview");
+  function say(message) { status.textContent = message; }
+  function resetPhoto() {
+    image = ""; preview.removeAttribute("src"); preview.hidden = true;
+    analyze.hidden = true; analyze.disabled = true; review.hidden = true;
+    $("snapMacros").textContent = "";
+  }
+  function pick(input) {
+    var file = input.files && input.files[0];
+    input.value = "";
+    if (!file || busy) return;
+    var current = ++generation;
+    resetPhoto();
+    if (!TOKEN) { say("Open your personal Client Hub link to use photo scanning."); return; }
+    if (file.size > 20 * 1024 * 1024) { say("Choose a smaller photo."); return; }
+    say("Preparing photo…");
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      if (current !== generation) return;
+      try {
+        var scale = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        image = canvas.toDataURL("image/jpeg", 0.75);
+        if (image.length > 400000) throw new Error("large");
+        preview.src = image; preview.hidden = false; analyze.hidden = false; analyze.disabled = false;
+        say("Ready. Tap Analyze photo to send it for an estimate.");
+      } catch (_) { resetPhoto(); say("Could not prepare photo. Try a different image or log manually."); }
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      if (current === generation) say("Couldn't open that photo. Try a JPG or PNG.");
+    };
+    img.src = url;
+  }
+  $("snapCamera").onclick = function () { if (!busy) $("snapCameraFile").click(); };
+  $("snapChoose").onclick = function () { if (!busy) $("snapChooseFile").click(); };
+  $("snapCameraFile").onchange = function () { pick(this); };
+  $("snapChooseFile").onchange = function () { pick(this); };
+  analyze.onclick = async function () {
+    if (!image || busy) return;
+    busy = true; analyze.disabled = true; review.hidden = true;
+    $("snapCamera").disabled = $("snapChoose").disabled = true;
+    var gen = state.gen;
+    targetDay = state.day;
+    say("Analyzing your meal…");
+    try {
+      var response = await fetch(API_BASE + "/food/snap?c=" + encodeURIComponent(TOKEN), {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({image:image, consent:true}), cache:"no-store"
+      });
+      var result = await response.json();
+      if (state.gen !== gen) { resetPhoto(); say("Photo cleared."); return; }
+      if (!response.ok || !result.ok) {
+        var messages = {
+          scan_limit:"Free photo scans are used up for today. You can still log manually.",
+          not_food:"No clear meal detected. Try another photo or log manually.",
+          scan_unavailable:"Photo scanning is temporarily unavailable. You can still log manually."
+        };
+        say(messages[result.error] || "Could not estimate this meal. Try another photo or log manually.");
+        return;
+      }
+      $("snapName").value = result.name;
+      $("snapCal").value = result.calories;
+      $("snapPro").value = result.protein_g;
+      $("snapMacros").textContent = "Other rough estimates: " + result.carbs_g + "g carbs · " + result.fat_g + "g fat.";
+      review.hidden = false;
+      say("Estimate ready for " + targetDay + ". Check the portions before saving.");
+      image = ""; preview.removeAttribute("src"); preview.hidden = true; analyze.hidden = true;
+    } catch (_) { say("Photo estimate unavailable. Please log manually or try later."); }
+    finally {
+      busy = false; analyze.disabled = !image;
+      $("snapCamera").disabled = $("snapChoose").disabled = false;
+    }
+  };
+  $("snapLog").onclick = function () {
+    if (review.hidden || busy) return;
+    if (state.day !== targetDay) { say("Return to " + targetDay + " to save this meal, or take a new photo."); return; }
+    var name = $("snapName").value.trim(), cal = $("snapCal").value, pro = $("snapPro").value;
+    if (!name || cal === "" || pro === "") { say("Enter the meal name, calories and protein."); return; }
+    if (addFood(name, Math.round(Number(cal)), Number(pro), "custom")) {
+      resetPhoto(); say("Meal logged for " + targetDay + ".");
+    } else say("Check the values and try again.");
+  };
+})();
+
 /* ---------- custom entries ---------- */
 function customFields() {
   var n = $("cName").value.trim();
@@ -878,3 +1000,4 @@ else setStatus("Phone-only mode: open your personal link from Coach TreMayne to 
 </script>
 </body>
 </html>
+
