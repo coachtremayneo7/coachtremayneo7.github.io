@@ -52,8 +52,12 @@
       const sub=current||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:p.publicKey});
       current=sub;
       if(p.key!==auth())throw new Error("account_changed");
-      await api("enable",p.key,{subscription:sub.toJSON()});
-      status.textContent="Notifications enabled on this device.";off.hidden=false;
+      const result=await api("enable",p.key,{subscription:sub.toJSON()});
+      const delivery=result.delivery;
+      if(delivery&&delivery.status>=200&&delivery.status<300)status.textContent="Notifications enabled. Test alert accepted ("+delivery.status+"). Check your notifications.";
+      else if(delivery)status.textContent="Notifications enabled, but test alert failed ("+(delivery.status||"no response")+(delivery.reason?" — "+delivery.reason:"")+").";
+      else status.textContent="Notifications enabled on this device.";
+      off.hidden=false;
     }catch{status.textContent="Could not enable alerts. Check notification permission and try again.";}
     finally{on.disabled=!prepared||prepared.key!==auth();off.disabled=false;}
   };
