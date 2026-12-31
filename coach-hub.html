@@ -76,6 +76,14 @@ font-weight:700; font-size:14px; cursor:pointer; }
 .badge.waiting { color:#f7c266; border-color:var(--dd); background:rgba(240,160,32,.14); }
 .cli-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .cli-actions a { flex:1; text-align:center; text-decoration:none; padding:11px; border-radius:11px; font-weight:700; font-size:14px; border:1px solid var(--line); color:#fff; }
+.cli-actions button.client-snapshot { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer; background:rgba(83,199,186,.12); border:1px solid #53c7ba; color:#78dfd3; }
+#clientSnapshotPanel { margin-top:12px; border:1px solid #53c7ba; border-radius:12px; padding:12px; background:rgba(83,199,186,.05); }
+#clientSnapshotPanel h3 { font-size:16px; margin:0 0 8px; color:#78dfd3; overflow-wrap:anywhere; }
+#clientSnapshotPanel dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0; }
+#clientSnapshotPanel dl > div { min-width:0; border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--bg); }
+#clientSnapshotPanel dt { font-size:12px; color:var(--muted); }
+#clientSnapshotPanel dd { margin:6px 0 0; font-size:17px; font-weight:700; overflow-wrap:anywhere; }
+#clientSnapshotPanel p { margin:6px 0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
 .cli-actions a.build { background:rgba(47,178,106,.14); border-color:var(--reset); color:#5fd394; }
 .cli-actions a.logs { background:rgba(255,122,45,.14); border-color:var(--travel); color:#ff9a5e; }
 .cli-actions a.photos { background:rgba(139,124,246,.14); border-color:#8b7cf6; color:#c9c1ff; }
@@ -400,6 +408,7 @@ function applyClientFilter() {
     item.row.hidden = !(matchesLetter && matchesSearch);
     if (!item.row.hidden) shown++;
   }
+  if (activeSnapshot && activeSnapshot.row.hidden) closeClientSnapshot();
   countEl.textContent = `${shown} of ${clientRows.length} clients shown`;
   for (const b of lettersEl.querySelectorAll("button")) {
     const on = b.dataset.letter === activeLetter;
@@ -508,6 +517,141 @@ const archivedList = document.getElementById("archivedList");
 const archivedRefresh = document.getElementById("archivedRefresh");
 const archiveStatus = document.getElementById("archiveStatus");
 let rosterRun = 0, archiveReadyKey = "", archivedRun = 0, archiveBusy = false;
+let activeSnapshot = null;
+function closeClientSnapshot() {
+  const current = activeSnapshot;
+  activeSnapshot = null;
+  if (!current) return;
+  current.controller.abort();
+  current.panel.remove();
+  current.button.setAttribute("aria-expanded", "false");
+  current.button.removeAttribute("aria-controls");
+  current.button.textContent = "Client snapshot";
+}
+// Snapshot calculations: Chicago calendar week, recorded completions only, latest dated check-ins.
+function snapshotChicagoDay(date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone:"America/Chicago", year:"numeric", month:"2-digit", day:"2-digit"
+  }).formatToParts(date);
+  return ["year","month","day"].map(k => parts.find(p => p.type === k).value).join("-");
+}
+function snapshotDayNumber(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const n = Date.parse(value + "T00:00:00Z");
+  return Number.isFinite(n) && new Date(n).toISOString().slice(0,10) === value ? n : null;
+}
+function snapshotSubmitted(value) {
+  if (typeof value !== "string" || snapshotDayNumber(value.slice(0,10)) === null ||
+      !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/.test(value)) return null;
+  const iso = value.replace(" ", "T");
+  const n = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? iso : iso + "Z");
+  return Number.isFinite(n) ? n : null;
+}
+function snapshotNumber(value) {
+  if (value === null || value === undefined || (typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+function snapshotMetrics(logs, checkins, now = new Date()) {
+  const today = snapshotChicagoDay(now), day = snapshotDayNumber(today);
+  const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
+  const out = {workouts:"Unavailable", last:"Unavailable", weight:"Unavailable", energy:"Unavailable",
+    reported:null, period:new Date(monday).toISOString().slice(0,10) + " to " + today};
+  if (Array.isArray(logs)) {
+    const seen = new Set();
+    let invalid = false;
+    for (const l of logs) {
+      if (!l || (l.kind !== "workout" && l.kind !== "exercise")) { invalid = true; continue; }
+      if (l.kind !== "workout") continue;
+      const date = snapshotDayNumber(l.logged_on);
+      if (date === null || typeof l.id !== "string" || !l.id) { invalid = true; continue; }
+      if (date >= monday && date <= day) seen.add(l.id);
+    }
+    if (!invalid) out.workouts = String(seen.size);
+  }
+  if (Array.isArray(checkins)) {
+    out.last = "Not in recent feed"; out.weight = "Need 2 weigh-ins"; out.energy = "Not reported";
+    const dated = checkins.map(c => ({c, time:snapshotSubmitted(c.submitted_at)}))
+      .filter(x => x.time !== null && x.time <= now.getTime()).sort((a,b) => b.time-a.time);
+    if (checkins.length && !dated.length) out.last = "Date unavailable";
+    const latest = dated[0];
+    if (latest) {
+      out.last = snapshotChicagoDay(new Date(latest.time));
+      const n = snapshotNumber(latest.c.energy);
+      if (Number.isInteger(n) && n >= 1 && n <= 5) out.energy = n + " / 5";
+      const count = snapshotNumber(latest.c.workouts_done);
+      if (Number.isInteger(count) && count >= 0) out.reported = count;
+    }
+    const weights = dated.map(x => ({...x,weight:snapshotNumber(x.c.weight)})).filter(x => x.weight !== null && x.weight > 0);
+    const previous = weights.length ? weights.find(x => x.time < weights[0].time) : null;
+    if (previous) {
+      const delta = Math.round((weights[0].weight - previous.weight)*10)/10;
+      out.weight = (delta > 0 ? "+" : "") + delta.toFixed(1) + " lb";
+      out.weightDates = snapshotChicagoDay(new Date(previous.time)) + " → " + snapshotChicagoDay(new Date(weights[0].time));
+    }
+  }
+  return out;
+}
+async function snapshotRead(path, field, key, controller, id) {
+  const r = await fetch(API_BASE + path, {method:"GET", headers:authH(key), redirect:"error", cache:"no-store", signal:controller.signal});
+  if (!r.ok) throw new Error("unavailable");
+  const d = await r.json();
+  if (!d || !Array.isArray(d[field])) throw new Error("unavailable");
+  if (field === "checkins") return d.checkins.filter(c => c && c.client_id === id)
+    .map(c => ({submitted_at:c.submitted_at,weight:c.weight,energy:c.energy,workouts_done:c.workouts_done}));
+  return d.logs;
+}
+async function openClientSnapshot(button, row, id, key, run) {
+  if (!button.isConnected || !row.open || row.hidden || !archiveCurrent(key, run)) return;
+  if (activeSnapshot?.button === button) { closeClientSnapshot(); return; }
+  closeClientSnapshot();
+  const controller = new AbortController();
+  const panel = document.createElement("section"); panel.id = "clientSnapshotPanel";
+  const heading = document.createElement("h3"); heading.textContent = "Client snapshot · " + row.querySelector(".name").textContent;
+  const status = document.createElement("p"); status.setAttribute("role","status"); status.textContent = "Loading recorded activity…";
+  panel.append(heading,status); row.append(panel);
+  button.setAttribute("aria-expanded","true");
+  button.setAttribute("aria-controls",panel.id);
+  button.textContent = "Close snapshot";
+  const ctx = {button,row,panel,controller};
+  activeSnapshot = ctx;
+  panel.scrollIntoView({block:"nearest"});
+  const timer = setTimeout(() => controller.abort(),15000);
+  try {
+    const [lr, cr] = await Promise.allSettled([
+      snapshotRead("/coach/logs?client_id=" + encodeURIComponent(id),"logs",key,controller,id),
+      snapshotRead("/coach/checkins","checkins",key,controller,id)
+    ]);
+    if (activeSnapshot !== ctx) return;
+    if (!row.isConnected || !row.open || row.hidden || !archiveCurrent(key,run)) { closeClientSnapshot(); return; }
+    const logs = lr.status === "fulfilled" ? lr.value : null;
+    const checks = cr.status === "fulfilled" ? cr.value : null;
+    const data = snapshotMetrics(logs,checks);
+    status.textContent = !logs && !checks ? "Snapshot unavailable. Close and reopen to try again." :
+      !logs || !checks ? "Partial snapshot. Unavailable data is marked." : "Recorded client activity";
+    const grid = document.createElement("dl");
+    for (const [label,value] of [["Workouts logged this week",data.workouts],["Latest check-in submitted",data.last],
+      ["Last two recorded weigh-ins",data.weight],["Energy at latest check-in",data.energy]]) {
+      const cell = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = label; dd.textContent = value; cell.append(dt,dd); grid.append(cell);
+    }
+    panel.append(grid);
+    const detail = document.createElement("p");
+    detail.textContent = "Workout completions recorded " + data.period + " (Central Time); not attendance or a prescribed target." +
+      (data.weightDates ? " Weigh-ins: " + data.weightDates + "." : "") +
+      (data.reported !== null ? " Latest check-in self-reported workouts: " + data.reported + "." : "");
+    panel.append(detail);
+    const limit = document.createElement("p");
+    limit.textContent = "Check-ins use the latest 200 records across your roster. Missing data does not mean a client missed a session.";
+    panel.append(limit);
+    if (row.querySelector(".badge.waiting")) {
+      const flag = document.createElement("p"); flag.textContent = "Review flag shown at last roster Load. Use the existing Review check-in button.";
+      panel.append(flag);
+    }
+  } catch (_) {
+    if (activeSnapshot === ctx && archiveCurrent(key,run)) status.textContent = "Snapshot unavailable. Close and reopen to try again.";
+  } finally { clearTimeout(timer); }
+}
 function archiveNotice(message, error = false, focus = false) {
   archiveStatus.className = "cli-note" + (error ? " err" : "");
   archiveStatus.textContent = message;
@@ -523,6 +667,7 @@ function archiveCurrent(key, run) {
   return !!key && key === tokenEl.value.trim() && key === archiveReadyKey && run === rosterRun;
 }
 function invalidateArchive() {
+  closeClientSnapshot();
   archiveReadyKey = "";
   listEl.querySelectorAll("button.archive-client").forEach(b => { b.disabled = true; });
   clearArchived();
@@ -671,6 +816,7 @@ row.innerHTML =
 ${waiting.has(c.id) ? `<span class="badge waiting">Check-in waiting</span>` : ``}
 </span></summary>
 <div class="cli-actions">
+<button type="button" class="client-snapshot" aria-expanded="false">Client snapshot</button>
 <a class="build" href="plans.html?client=${encodeURIComponent(c.id)}">Edit workout</a>
 <a class="logs" href="coach-logs.html?client=${encodeURIComponent(c.id)}">Workouts</a>
 <a class="photos" href="coach-photos.html?client=${encodeURIComponent(c.id)}">Photos</a>
@@ -684,6 +830,9 @@ ${retentionClients.some(x => x.id === c.id) ? `<button type="button" class="send
 ${waiting.has(c.id) ? `<a class="review" href="review.html">Review check-in</a>` : ``}
 <button type="button" class="archive-client">Archive client</button>
 </div>`;
+const snapshotButton = row.querySelector("button.client-snapshot");
+snapshotButton.addEventListener("click", () => openClientSnapshot(snapshotButton,row,String(c.id),token,run));
+row.addEventListener("toggle", () => { if (!row.open && activeSnapshot?.row === row) closeClientSnapshot(); });
 const archiveButton = row.querySelector("button.archive-client");
 archiveButton.addEventListener("click", () => changeArchive(archiveButton, String(c.id), row.querySelector(".name").textContent, true, token, run));
 listEl.appendChild(row);
