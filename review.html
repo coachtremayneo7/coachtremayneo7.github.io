@@ -32,6 +32,8 @@
   .empty, .note { text-align:center; color:var(--muted); padding:36px 0; }
   .cardmsg { margin-top:8px; font-size:.85rem; font-weight:600; }
   .cardmsg.err { color:#991b1b; } .cardmsg.ok { color:#065f46; }
+  .card.yi-target { outline:3px solid var(--brand); outline-offset:3px; }
+  #yiReviewNote { color:var(--muted); margin:0 0 12px; }
 </style>
 </head>
 <body>
@@ -45,13 +47,34 @@
     <button id="load">Load</button>
   </div>
 
+  <p id="yiReviewNote" role="status" hidden></p>
   <div id="list"></div>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Optional flag target from the briefing. Never includes the coach key or client name.
+  let yiTarget = "";
+  if (location.hash.startsWith("#yi-review=")) {
+    try {
+      const value = decodeURIComponent(location.hash.slice(11));
+      if (value && value.length <= 200) yiTarget = value;
+    } catch (_) {}
+  }
+  const yiNote = $("yiReviewNote");
+  function yiReviewTarget(card) {
+    if (!yiTarget) return;
+    yiNote.hidden = false;
+    yiNote.textContent = card ? "Selected review from your daily briefing." : "That review is no longer pending or is unavailable for this account.";
+    if (card) {
+      card.classList.add("yi-target");
+      card.tabIndex = -1;
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:"start"});
+    }
+  }
   // remember settings on this device (fine on your own hosting)
-  $("apibase").value = localStorage.getItem("ci_apibase") || "https://checkin-api.quantumflexpt.workers.dev";
+  $("apibase").value = (yiTarget ? "" : localStorage.getItem("ci_apibase")) || "https://checkin-api.quantumflexpt.workers.dev";
   $("token").value   = localStorage.getItem("ci_token")   || "";
 
   const cfg = () => ({ base: $("apibase").value.trim(), token: $("token").value.trim() });
@@ -70,6 +93,7 @@
     localStorage.setItem("ci_apibase", base);
     localStorage.setItem("ci_token", token);
     const list = $("list");
+    yiNote.hidden = true;
     if (!token) { list.innerHTML = `<p class="note">Enter your review token, then Load.</p>`; return; }
     list.innerHTML = `<p class="note">Loading…</p>`;
     try {
@@ -85,8 +109,9 @@
 
   function render(pending) {
     const list = $("list");
-    if (!pending.length) { list.innerHTML = `<p class="empty">Nothing pending. All clear. 🎯</p>`; return; }
+    if (!pending.length) { list.innerHTML = `<p class="empty">Nothing pending. All clear. 🎯</p>`; yiReviewTarget(null); return; }
     list.innerHTML = "";
+    let selected = null;
     for (const f of pending) {
       const card = document.createElement("div");
       card.className = "card";
@@ -111,7 +136,9 @@
       card.querySelector(".approve").addEventListener("click", () => act(f.id, "approve", ta.value, card, note));
       card.querySelector(".dismiss").addEventListener("click", () => act(f.id, "dismiss", null, card, note));
       list.appendChild(card);
+      if (yiTarget && f.id != null && String(f.id) === yiTarget) selected = card;
     }
+    yiReviewTarget(selected);
   }
 
   async function act(id, action, message, card, note) {
