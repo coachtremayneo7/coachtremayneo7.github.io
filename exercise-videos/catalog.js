@@ -603,6 +603,18 @@
       if (!lookup.has(key)) sportsLookup.set(key, id);
     }
   }
+  // A read-only, one-row-per-demonstration view for the coach library.
+  // The same source continues to power the client-side exercise name resolver.
+  window.yightExerciseCatalog = Object.freeze([
+    ...entries.map(([slug, name, ...aliases]) => Object.freeze({
+      name, aliases: Object.freeze(aliases), category: "General exercise",
+      url: "https://coachtremayne.com/exercise-videos/" + slug + ".mp4"
+    })),
+    ...sportsEntries.map(([id, category, name, ...aliases]) => Object.freeze({
+      name, aliases: Object.freeze(aliases), category,
+      url: "https://www.youtube.com/watch?v=" + id
+    }))
+  ]);
   window.yightExerciseVideo = name => {
     const slug = lookup.get(normalize(name));
     if (slug) return "https://coachtremayne.com/exercise-videos/" + slug + ".mp4";
