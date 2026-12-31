@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Coach TreMayne — Client Hub</title>
+<script>if (new URLSearchParams(location.search).get("c")) { document.documentElement.classList.add("client-context-pending"); document.title="YIGHT Coach — Client Hub"; }</script>
+<script src="/yight-client-context.js"></script>
 
 <!-- home-screen app behavior -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -129,6 +131,7 @@ border:1px solid var(--line); color:var(--muted); }
 
 .foot{ text-align:center; color:var(--muted); font-size:12px; margin-top:30px; line-height:1.7; }
 .foot a{ color:var(--muted); }
+.client-context-pending .wrap{visibility:hidden} .client-context-independent .grid::before{display:none} [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -140,6 +143,7 @@ border:1px solid var(--line); color:var(--muted); }
 </header>
 
 <main>
+<p id="client-context-status" role="status" hidden></p>
 <div class="grid">
 
 <!-- My Training (placeholder by default; upgraded to a real link when ?c= + ?track= are present) -->
@@ -153,7 +157,7 @@ border:1px solid var(--line); color:var(--muted); }
 </div>
 
 <!-- Calorie Calculator (real link) -->
-<a class="card" href="/calculator-the-reset" aria-label="Calorie Calculator">
+<a class="card" id="card-calculator" href="/calculator-the-reset" aria-label="Calorie Calculator">
 <div class="ic calc">&#129518;</div>
 <div class="txt">
 <div class="t">Calorie Calculator</div>
@@ -211,7 +215,7 @@ border:1px solid var(--line); color:var(--muted); }
 </div>
 
 <!-- Ask Grace (external) -->
-<a class="card" href="https://chat.coachtremayne.com" target="_blank" rel="noopener noreferrer" aria-label="Ask Grace">
+<a class="card" id="card-grace" href="https://chat.coachtremayne.com" target="_blank" rel="noopener noreferrer" aria-label="Ask Grace">
 <div class="ic grace">&#128172;</div>
 <div class="txt">
 <div class="t">Ask Grace</div>
@@ -243,7 +247,7 @@ Public default. Swapped to "Text Coach" ONLY for a verified client (see script b
 </main>
 
 <footer class="foot">
-Coach TreMayne · In-person, online &amp; hybrid coaching<br>
+<span id="coach-footer">Coach TreMayne · In-person, online &amp; hybrid coaching</span><br>
 Add to your Home Screen to use like an app
 </footer>
 </div>
@@ -255,22 +259,64 @@ My Training and Weekly Check-in placeholder cards into real one-tap links to tha
 client's existing personal program page. With no/partial params, nothing changes and
 the cards stay in their normal "open the personal link Coach sent you" state.
 This touches nothing else: no other card, no token generation, no backend, no /checkin. */
-(function () {
+(async function () {
 try {
 var params = new URLSearchParams(location.search);
 var c = (params.get("c") || "").trim();
 var track = (params.get("track") || "").trim().toLowerCase();
 var VALID = { dd:1, reset:1, travel:1, fatloss:1, muscle:1 };
 
-if (!c) return; // no token -> full fallback, nothing changes
+if (!c) { document.documentElement.classList.remove("client-context-pending"); return; }
+var ctx = window.YightClientContext ? await YightClientContext.load() : {kind:"unavailable"};
+if (ctx.kind !== "owner") {
+  document.documentElement.classList.add("client-context-independent");
+  var logo = document.querySelector(".head .logo");
+  logo.classList.remove("logo-yight");
+  logo.textContent = ctx.kind === "independent" ? String(ctx.coach.logo_text || ctx.name.slice(0,2)).slice(0,2) : "Y";
+  document.querySelector(".head h1").textContent = ctx.name || "YIGHT Coach";
+  document.title = (ctx.name || "YIGHT Coach") + " — Client Hub";
+  document.getElementById("coach-footer").textContent = ctx.name || "YIGHT Coach";
+  for (var id of ["card-grace","card-review","card-contact","card-calculator"]) {
+    var card = document.getElementById(id);
+    card.hidden = true;
+    card.removeAttribute("href");
+  }
+  if (ctx.kind !== "independent") {
+    document.querySelector(".grid").hidden = true;
+    var status = document.getElementById("client-context-status");
+    status.hidden = false; status.textContent = "We couldn't verify this personal link. Refresh or ask your coach for help.";
+    return;
+  }
+  // Independent clients never inherit the owner's track, Grace, reviews or booking fallback.
+  track = "";
+  document.documentElement.style.setProperty("--ring",ctx.accent);
+  var calc = YightClientContext.web(ctx.coach.calculator_url);
+  if (calc) { var calcCard = document.getElementById("card-calculator"); calcCard.href=calc; calcCard.hidden=false; }
+  var contact = document.getElementById("card-contact");
+  var sms = YightClientContext.phone(ctx.coach.text_number);
+  var tel = YightClientContext.phone(ctx.coach.contact_phone);
+  if (sms || tel) {
+    contact.href = (sms ? "sms:+" : "tel:+") + (sms || tel);
+    contact.setAttribute("aria-label", sms ? "Text your coach" : "Call your coach");
+    contact.querySelector(".t").textContent = sms ? "Text Coach" : "Call Coach";
+    contact.querySelector(".d").textContent = "Contact " + ctx.name;
+    contact.hidden = false;
+  }
+  var booking = YightClientContext.web(ctx.coach.booking_url);
+  if (booking) {
+    var link = document.createElement("a"); link.className="card wide"; link.href=booking;
+    link.textContent="Book training with your coach"; link.target="_blank"; link.rel="noopener noreferrer";
+    contact.parentNode.insertBefore(link,contact);
+  }
+}
 
 // Progress is brand-agnostic — it only needs the token, so upgrade it on ?c= alone.
-upgrade("progress", "/progress.html?c=" + encodeURIComponent(c) + ((params.get("track") || "").trim() ? "&track=" + encodeURIComponent((params.get("track") || "").trim()) : ""),
+upgrade("progress", "/progress.html?c=" + encodeURIComponent(c) + (ctx.kind === "owner" && (params.get("track") || "").trim() ? "&track=" + encodeURIComponent((params.get("track") || "").trim()) : ""),
 "See your weight, consistency & check-ins");
 
 // Meal Plan + Grocery List are brand-agnostic like Progress: token only, plus the
 // same ?track= value (unchanged) when the hub link has one, so their Hub links return here.
-var trackParam = (params.get("track") || "").trim();
+var trackParam = ctx.kind === "owner" ? (params.get("track") || "").trim() : "";
 var nutQs = "?c=" + encodeURIComponent(c) + (trackParam ? "&track=" + encodeURIComponent(trackParam) : "");
 upgrade("meal", "/meal-plan.html" + nutQs, "See your meal plan");
 upgrade("grocery", "/grocery.html" + nutQs, "Your shopping list");
@@ -280,7 +326,7 @@ if (foodLink) foodLink.setAttribute("href", "/food-tracker.html" + nutQs);
 
 // Direct text line — brand-agnostic, token only. The number is NOT in this page;
 // checkin-api returns it only if the token belongs to a real client.
-upgradeContact(c);
+if (ctx.kind === "owner") upgradeContact(c);
 
 // No known program (token only, e.g. an in-person client with no program):
 // Weekly Check-in opens the track-free check-in page, and My Training turns on only
@@ -298,7 +344,17 @@ var link = "/program.html?track=" + encodeURIComponent(track) + "&c=" + encodeUR
 
 upgrade("training", link, "Open your training");
 upgrade("checkin", link, "Open your weekly check-in");
-} catch (e) { /* any hiccup: leave the page exactly as the no-token fallback */ }
+} catch (e) {
+  // A private page must never fall back to the public owner contact links.
+  if (new URLSearchParams(location.search).get("c")) {
+    document.querySelector(".head h1").textContent="YIGHT Coach";
+    document.querySelector(".head .logo").textContent="Y";
+    document.getElementById("coach-footer").textContent="YIGHT Coach";
+    document.querySelector(".grid").hidden=true;
+    var error = document.getElementById("client-context-status");
+    error.hidden=false; error.textContent="Personal Hub unavailable. Please refresh.";
+  }
+} finally { document.documentElement.classList.remove("client-context-pending"); }
 
 function upgrade(which, href, desc) {
 var card = document.getElementById("card-" + which);
@@ -453,11 +509,12 @@ contact.parentNode.insertBefore(a, contact);
 #yight-thread-dialog .yt-status{color:#c1cbd8;margin:8px 0;font-size:14px}
 </style>
 <script>
-(function(){
+(async function(){
 "use strict";
 const isCoach=!!document.getElementById("ciList");
 const token=(new URLSearchParams(location.search).get("c")||"").trim();
 if(!isCoach&&!token)return;
+if(!isCoach){ const context=window.YightClientContext && await YightClientContext.load(); if(!context || !["owner","independent"].includes(context.kind)) return; }
 const api="https://checkin-api.quantumflexpt.workers.dev"+(isCoach?"/coach/checkin-thread":"/checkin-thread");
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;};
 async function request(action, fields={}) {
