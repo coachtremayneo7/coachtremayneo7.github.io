@@ -248,7 +248,8 @@ Public default. Swapped to "Text Coach" ONLY for a verified client (see script b
 
 <footer class="foot">
 <span id="coach-footer">Coach TreMayne · In-person, online &amp; hybrid coaching</span><br>
-Add to your Home Screen to use like an app
+Add to your Home Screen to use like an app<br>
+Powered by YIGHT
 </footer>
 </div>
 
@@ -270,9 +271,7 @@ if (!c) { document.documentElement.classList.remove("client-context-pending"); r
 var ctx = window.YightClientContext ? await YightClientContext.load() : {kind:"unavailable"};
 if (ctx.kind !== "owner") {
   document.documentElement.classList.add("client-context-independent");
-  var logo = document.querySelector(".head .logo");
-  logo.classList.remove("logo-yight");
-  logo.textContent = ctx.kind === "independent" ? String(ctx.coach.logo_text || ctx.name.slice(0,2)).slice(0,2) : "Y";
+  // The header retains the shared YIGHT platform logo; the coach name is resolved separately.
   document.querySelector(".head h1").textContent = ctx.name || "YIGHT Coach";
   document.title = (ctx.name || "YIGHT Coach") + " — Client Hub";
   document.getElementById("coach-footer").textContent = ctx.name || "YIGHT Coach";
@@ -348,7 +347,6 @@ upgrade("checkin", link, "Open your weekly check-in");
   // A private page must never fall back to the public owner contact links.
   if (new URLSearchParams(location.search).get("c")) {
     document.querySelector(".head h1").textContent="YIGHT Coach";
-    document.querySelector(".head .logo").textContent="Y";
     document.getElementById("coach-footer").textContent="YIGHT Coach";
     document.querySelector(".grid").hidden=true;
     var error = document.getElementById("client-context-status");
