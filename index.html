@@ -106,6 +106,9 @@ transition: transform .18s ease, background .18s ease;
 .hero-sub { margin: 16px auto 0; max-width: 420px; font-size: 16px; line-height: 1.55; color: var(--fog-dim); }
 .hero-sub b { color: var(--fog); font-weight: 600; }
 .hero-copy .cta-main { margin-top: 24px; }
+.hero-copy .prime-link { display: block; width: 100%; max-width: 420px; margin: 12px auto 0; padding: 14px 16px; border: 1px solid #54d3c8; border-radius: 16px; color: #54d3c8; text-decoration: none; text-align: center; font-family: 'Bebas Neue', sans-serif; font-size: 23px; letter-spacing: 1px; line-height: 1.1; }
+.hero-copy .prime-link span { display: block; margin-top: 7px; font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.5; letter-spacing: 0; color: var(--fog); }
+.hero-copy .prime-link:hover, .hero-copy .prime-link:focus-visible { background: var(--asphalt-2); outline: 2px solid #54d3c8; outline-offset: 3px; }
 
 /* Platform showcase: four real screens from a sample client */
 .shots { display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; margin: 0 -18px; padding-left: 18px; padding-right: 18px; scrollbar-width: none; }
@@ -187,6 +190,7 @@ body { padding: 36px 28px 56px; }
 .hero-sub { margin-left: 0; }
 .hero-copy .cta-main { display: inline-block; min-width: 340px; padding: 22px 40px; }
 .hero-copy .cta-sub, .hero-copy .cta-note { text-align: left; }
+.hero-copy .prime-link { margin-left: 0; }
 .shots { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-auto-columns: auto; overflow: visible; margin: 0; padding: 0; }
 .showcase-intro { max-width: 640px; }
 .feat-list { grid-template-columns: repeat(2, 1fr); }
@@ -236,6 +240,10 @@ body { padding: 36px 28px 56px; }
 <a class="cta-main" href="https://chat.coachtremayne.com" target="_blank" rel="noopener">
 START YOUR COACHING JOURNEY
 <span class="cta-sub">Talk to Grace about your goals and coaching options.</span>
+</a>
+<a class="prime-link" href="https://checkin-api.quantumflexpt.workers.dev/prime">
+REDEFINING YOUR PRIME
+<span>Self-guided workouts, food and progress tracking &middot; $19.99/month</span>
 </a>
 </div>
 </section>
