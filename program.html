@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="page-title">Your program</title>
+<script>if(new URLSearchParams(location.search).get("c"))document.documentElement.classList.add("client-context-pending");</script>
+<style>.client-context-pending .brand,.client-context-pending .cta{visibility:hidden}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -108,6 +110,7 @@ padding:15px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px -10px
 <a id="checkin-link" href="#">Submit this week's check-in</a>
 </div>
 </div>
+<script src="/yight-client-context.js"></script>
 <script src="exercise-videos/catalog.js"></script>
 <script>
 /* ===== EDIT PROGRAMS BELOW. Each track: brand (dd|reset|travel), label, lede, weeks[].
@@ -246,12 +249,13 @@ const trackKey = TRACK_ALIAS[rawTrack] || rawTrack;
 // `prog` is the program the page is CURRENTLY rendering. It starts as the hardcoded
 // brand template chosen by the URL, and is only reassigned if a valid custom plan loads.
 let prog = PROGRAMS[trackKey];
+let independentContext = null;
 
 // check-in button carries the client's token AND the brand skin straight through.
 function setCheckinLink(brandKey) {
 const qs = new URLSearchParams();
 if (cid) qs.set("c", cid);
-if (brandKey) qs.set("b", brandKey);
+if (brandKey && !independentContext) qs.set("b", brandKey);
 const q = qs.toString();
 document.getElementById("checkin-link").href = "checkin.html" + (q ? "?" + q : "");
 }
@@ -306,7 +310,10 @@ box.scrollIntoView({ block: "nearest", behavior: "smooth" });
 });
 
 function applyBrand(key) {
-const b = BRANDS[key] || BRANDS.reset;
+const b = independentContext ? {
+ wordmark:independentContext.name,bg:"#101721",surface:"#1a2330",line:"#344256",muted:"#9cacc0",
+ brand:independentContext.accent,deep:independentContext.accent,onBrand:"#fff",ring:independentContext.accent,dot:"transparent",cta:"transparent"
+} : BRANDS[key] || BRANDS.reset;
 const r = document.documentElement.style;
 r.setProperty("--bg", b.bg); r.setProperty("--surface", b.surface); r.setProperty("--line", b.line);
 r.setProperty("--muted", b.muted); r.setProperty("--brand", b.brand); r.setProperty("--brand-deep", b.deep);
@@ -319,7 +326,7 @@ function renderProgram(p) {
 prog = p;
 const brandKey = (p.brand && BRANDS[p.brand]) ? p.brand : trackKey_brand();
 applyBrand(brandKey);
-const bb = BRANDS[brandKey] || BRANDS.reset;
+const bb = independentContext ? {wordmark:independentContext.name} : BRANDS[brandKey] || BRANDS.reset;
 setCheckinLink(brandKey);
 document.getElementById("track-label").textContent = p.label ? ("· " + p.label) : "";
 document.getElementById("title").textContent = p.label || "Your program";
@@ -347,6 +354,30 @@ del(k) { try { localStorage.removeItem(k); } catch {} },
 function K(name) { return "ctl:" + name + ":" + cid; }
 let memQueue = null;   // fallback if the phone blocks storage (e.g. private browsing)
 // ----- INITIAL RENDER -----
+async function initializeProgram() {
+if (cid) {
+ document.getElementById("wordmark").textContent="YIGHT Coach";
+ document.querySelector(".cta").style.display="none";
+ const ctx = window.YightClientContext && await YightClientContext.load();
+ document.documentElement.classList.remove("client-context-pending");
+ if (!ctx || !["owner","independent"].includes(ctx.kind)) {
+   document.getElementById("days").textContent="We couldn't verify your personal link. Please refresh or ask your coach for help.";
+   return;
+ }
+ document.querySelector(".cta").style.display="";
+ if (ctx.kind === "independent") {
+   independentContext=ctx;
+   applyBrand(null);
+   document.getElementById("page-title").textContent="Your program — " + ctx.name;
+   setCheckinLink(null);
+   prog=null;
+   document.getElementById("days").innerHTML='<div class="missing">Your coach will share your program here. Check back soon.</div>';
+   await tryCustomPlan(cid);
+   return;
+ }
+ // The owner path below remains exactly the existing template / custom-plan flow.
+ document.getElementById("wordmark").textContent="The Reset";
+}
 if (!prog) {
 document.getElementById("days").innerHTML =
 `<div class="missing">This program link looks off. Use the link Coach TreMayne sent you, or reach out and he'll resend it.</div>`;
@@ -361,6 +392,8 @@ tryCustomPlan(cid);
 renderProgram(prog);
 if (cid) tryCustomPlan(cid);
 }
+}
+initializeProgram();
 
 async function tryCustomPlan(token) {
 // Logging only turns on once we KNOW which plan is showing (custom, template, or a saved copy).
@@ -385,7 +418,7 @@ if (outcome === "unknown") {
 const cached = validatePlan(LS.get(K("plan"), null));
 if (cached) { renderProgram(cached); outcome = "cached"; }
 }
-if (outcome !== "unknown") startLogging();
+if (outcome !== "unknown" && (!independentContext || outcome === "custom" || outcome === "cached")) startLogging();
 }
 
 function validatePlan(plan) {
