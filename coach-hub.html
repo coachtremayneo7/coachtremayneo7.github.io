@@ -276,13 +276,6 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <input id="token" type="password" placeholder="Coach token" autocomplete="off">
 <button id="load">Load</button>
 </div>
-<div id="clientFinder" class="client-finder" hidden>
-<input id="clientSearch" type="search" placeholder="Search client by name…" aria-label="Search clients by name" autocomplete="off">
-<div id="clientLetters" class="client-letters" aria-label="Filter clients by first letter"></div>
-<div id="clientCount" class="client-count" aria-live="polite"></div>
-</div>
-<div id="cliList"><div class="cli-note">Enter your coach token and tap Load to see your clients.</div></div>
-
 <!-- ===== Add a client (TreMayne) — uses POST /coach/clients/create; no new auth ===== -->
 <div class="section-label">Add a client</div>
 <button type="button" class="ac-btn" id="acOpen">+ Add client</button>
@@ -314,6 +307,13 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <input id="acLink" readonly>
 <button type="button" id="acCopy">Copy Client Link</button>
 </div>
+
+<div id="clientFinder" class="client-finder" hidden>
+<input id="clientSearch" type="search" placeholder="Search client by name…" aria-label="Search clients by name" autocomplete="off">
+<div id="clientLetters" class="client-letters" aria-label="Filter clients by first letter"></div>
+<div id="clientCount" class="client-count" aria-live="polite"></div>
+</div>
+<div id="cliList"><div class="cli-note">Enter your coach token and tap Load to see your clients.</div></div>
 
 <div class="foot">Add to Home Screen to use like an app</div>
 </div>
