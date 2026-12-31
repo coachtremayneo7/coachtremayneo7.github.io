@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Coach TreMayne — Hub</title>
+<title>YIGHT Coach — Hub</title>
 
 <!-- home-screen app behavior -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -170,7 +170,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <div class="wrap">
 <div class="head">
 <div class="logo logo-yight" id="coachLogo"><img src="/client-hub/yight-icon-192.png" width="62" height="62" alt="YIGHT Coach logo"></div>
-<h1 id="coachName">Coach TreMayne</h1>
+<h1 id="coachName">YIGHT Coach</h1>
 <p class="sub">Your coaching command center</p>
 </div>
 
@@ -953,14 +953,30 @@ if (badge) { badge.textContent = "Custom plan"; badge.classList.remove("standard
 
 // ---- Multi-coach: coach name/logo from /coach/me (P3; no Add-client form) ----
 let COACH = null;
+let coachProfileRun = 0, coachAccountRun = 0;
+let displayedCoachKey = tokenEl.value.trim();
+function resetCoachProfile() {
+  ++coachProfileRun;
+  COACH = null;
+  document.getElementById("coachName").textContent = "YIGHT Coach";
+  const logo = document.getElementById("coachLogo");
+  logo.classList.add("logo-yight");
+  logo.innerHTML = '<img src="/client-hub/yight-icon-192.png" width="62" height="62" alt="YIGHT Coach logo">';
+  for (const id of ["calcLabel","calcRow","onboardingTile","acTrackLbl","acTrack"]) document.getElementById(id).style.display = "none";
+  document.getElementById("acTrack").value = "";
+  document.body.classList.remove("tracks");
+}
 async function loadMe(token) {
-  if (!API_READY) return;
+  const run = ++coachProfileRun;
+  if (!API_READY || !token) return;
   try {
     const r = await fetch(`${API_BASE}/coach/me`, { headers: authH(token) });
     if (!r.ok) return;
-    COACH = (await r.json()).coach || null;
+    const profile = (await r.json()).coach || null;
+    if (run !== coachProfileRun || token !== tokenEl.value.trim()) return;
+    COACH = profile;
     if (!COACH) return;
-    document.getElementById("coachName").textContent = COACH.display_name || "Coach TreMayne";
+    document.getElementById("coachName").textContent = COACH.display_name || "YIGHT Coach";
     // TreMayne sees the YIGHT logo; other coaches keep their own initials (logo_text) exactly as before.
     const logoEl = document.getElementById("coachLogo");
     if (COACH.id === "coachtremayne") {
@@ -1010,7 +1026,8 @@ function acCheckLink(link) {
 }
 acForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const token = tokenEl.value.trim();
+  const token = tokenEl.value.trim(), account = coachAccountRun;
+  const current = () => account === coachAccountRun && token === tokenEl.value.trim();
   if (!token) return acErr("Enter your coach token and tap Load first.");
   const v = (id) => document.getElementById(id).value.trim();
   const body = { name: v("acName"), goal_type: v("acGoal"), workouts_per_week: Number(v("acWpw")), checkin_day: Number(v("acDay")) };
@@ -1023,6 +1040,7 @@ acForm.addEventListener("submit", async (e) => {
   try {
     const r = await fetch(`${API_BASE}/coach/clients/create`, { method: "POST", headers: { ...authH(token), "content-type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
+    if (!current()) return;
     if (r.status === 401) return acErr("Token rejected. Check it and try again.");
     if (!r.ok || !d.ok) return acErr(AC_ERR[d.error] || ("Couldn't add the client (" + (d.error || r.status) + ")."));
     const link = acCheckLink(d.hub_link);
@@ -1034,7 +1052,7 @@ acForm.addEventListener("submit", async (e) => {
     acOut.textContent = "";
     acForm.reset(); acForm.style.display = "none";
     loadClients();
-  } catch (_) { acErr("Couldn't reach the API. Check your connection."); }
+  } catch (_) { if (current()) acErr("Couldn't reach the API. Check your connection."); }
   finally { btn.disabled = false; }
 });
 document.getElementById("acCopy").addEventListener("click", async () => {
@@ -1341,6 +1359,7 @@ const ciAllBtn = document.getElementById("ciAll");
 const ciClientSel = document.getElementById("ciClient");
 let ciView = "attn";
 let ciAllList = [];
+let ciReadRun = 0;
 const ciSending = new Set();
 const CI_ERR = {
   already_responded: "This check-in already has a response.",
@@ -1358,16 +1377,19 @@ const ciDate = (s) => (s ? esc(String(s).replace("T", " ").slice(0, 16)) : "-");
 const ciVal = (v) => (v === null || v === undefined || v === "" ? "-" : esc(v));
 const ciCard = (inner) => `<div class="ci-card">${inner}</div>`;
 async function ciLoad() {
-  const token = tokenEl.value.trim();
+  const token = tokenEl.value.trim(), run = ++ciReadRun;
+  const current = () => run === ciReadRun && token === tokenEl.value.trim();
   if (!token) return ciNote("Enter your coach token first.", true);
   ciNote("Loading…");
   const url = ciView === "attn" ? `${API_BASE}/review` : `${API_BASE}/coach/checkins`;
   let r;
-  try { r = await fetch(url, { headers: authH(token) }); } catch (_) { return ciNote("Couldn't reach the API. Check your connection.", true); }
+  try { r = await fetch(url, { headers: authH(token) }); } catch (_) { if (current()) ciNote("Couldn't reach the API. Check your connection.", true); return; }
+  if (!current()) return;
   if (r.status === 401) return ciNote("Token rejected. Check it and try again.", true);
   if (!r.ok) return ciNote("Couldn't load check-ins (HTTP " + r.status + ").", true);
   let d;
-  try { d = await r.json(); } catch (_) { return ciNote("Unexpected response from the API.", true); }
+  try { d = await r.json(); } catch (_) { if (current()) ciNote("Unexpected response from the API.", true); return; }
+  if (!current()) return;
   if (ciView === "attn") return ciRenderAttn(d.pending || []);
   ciAllList = d.checkins || [];
   ciFillClients(ciAllList);
@@ -1472,6 +1494,28 @@ ciClientSel.addEventListener("change", () => ciRenderAll(ciAllList));
 ciAttnBtn.addEventListener("click", () => { ciSetView("attn"); ciLoad(); });
 ciAllBtn.addEventListener("click", () => { ciSetView("all"); ciLoad(); });
 // ==== CHECKIN VISIBILITY END ====
+// Account switch: discard only browser display state; no backend writes.
+tokenEl.addEventListener("input", () => {
+  const key = tokenEl.value.trim();
+  if (key === displayedCoachKey) return;
+  displayedCoachKey = key;
+  ++coachAccountRun;
+  resetCoachProfile();
+  if (localStorage.getItem("ci_token") !== key) localStorage.removeItem("ci_token");
+  clientRows = []; activeLetter = "All"; searchEl.value = "";
+  lettersEl.replaceChildren(); countEl.textContent = ""; finderEl.hidden = true;
+  note("Enter your coach token and tap Load to see your clients.");
+  ++ciReadRun; ciAllList = []; ciFillClients([]);
+  ciSetView("attn"); ciNote("Tap Load to see check-ins.");
+  msgClose();
+  for (const id of ["msgTo","msgEmail","msgNote"]) msgEl(id).textContent = "";
+  msgEl("msgSubject").value = ""; msgEl("msgBody").value = "";
+  msgEl("msgConfirm").checked = false; msgEl("msgGo").disabled = true;
+  acForm.reset(); acForm.style.display = "none"; acOut.textContent = "";
+  document.getElementById("acLink").value = "";
+  document.getElementById("acDone").textContent = "";
+  document.getElementById("acResult").style.display = "none";
+});
 document.getElementById("load").addEventListener("click", () => { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); });
 if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } // auto-load if a key is already remembered
 </script>
@@ -1500,12 +1544,18 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
   /* Nutrition view (read-only): 30 days from /coach/food, only when the client has consented. */
   const foodModal = document.getElementById("foodModal");
   const foodBody = document.getElementById("foodBody");
-  const foodClose = () => { foodModal.style.display = "none"; };
+  let foodRun = 0;
+  const foodClose = () => { ++foodRun; foodModal.style.display = "none"; };
+  tokenEl.addEventListener("input", () => {
+    editClose(); editName.value = ""; editEmail.value = ""; editNoteSet("", false);
+    foodClose(); foodBody.textContent = "";
+  });
   document.getElementById("foodX").addEventListener("click", foodClose);
   foodModal.addEventListener("click", (e) => { if (e.target === foodModal) foodClose(); });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest && e.target.closest("button.foodv");
     if (!b) return;
+    const run = ++foodRun;
     foodModal.style.display = "flex";
     foodBody.textContent = "Loading…";
     // Read the key at click time, as the other handlers do. The page-load value can be stale.
@@ -1514,6 +1564,7 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     try {
       const r = await fetch(`${API_BASE}/coach/food?client_id=${encodeURIComponent(b.dataset.client)}`, { headers: authH(token) });
       const d = await r.json().catch(() => null);
+      if (run !== foodRun || token !== tokenEl.value.trim()) return;
       if (r.status === 403 || (d && d.error === "consent_required")) { foodBody.textContent = "This client has not turned on food sharing, so there is nothing to show."; return; }
       if (!r.ok || !d || d.ok !== true) { foodBody.textContent = "Could not load nutrition right now. Try again."; return; }
       const days = Object.keys(d.days || {}).sort().reverse();
@@ -1527,7 +1578,7 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
         const items = x.entries.map((en) => row(`${esc(en.name)} <span style="color:var(--muted)">· ${Math.round(en.calories)} cal · ${Math.round(en.protein_g)}g</span>`)).join("");
         return head + items;
       }).join("");
-    } catch (_) { foodBody.textContent = "Could not reach the API. Check your connection."; }
+    } catch (_) { if (run === foodRun && token === tokenEl.value.trim()) foodBody.textContent = "Could not reach the API. Check your connection."; }
   });
 
   document.addEventListener("click", async (e) => {
@@ -1536,7 +1587,8 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     const token = tokenEl.value.trim();
     if (!token || !API_READY) return;
     const clientId = b.dataset.client;
-    editCtx = { clientId, row: b.closest(".client") };
+    const ctx = { clientId, row: b.closest(".client") };
+    editCtx = ctx;
     editName.value = editCtx.row.querySelector(".name").textContent.trim();
     editEmail.value = "";
     editSave.disabled = true;
@@ -1545,14 +1597,14 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     try {
       const r = await fetch(`${API_BASE}/coach/client-contact?client_id=${encodeURIComponent(clientId)}`, { headers: authH(token) });
       const d = r.ok ? await r.json() : null;
-      if (!editCtx || editCtx.clientId !== clientId) return;
+      if (editCtx !== ctx || token !== tokenEl.value.trim()) return;
       if (!d || !d.client) { editNoteSet(EDIT_ERR.not_found, true); return; }
       editName.value = d.client.name || editName.value;
       editEmail.value = d.client.email || "";
       editNoteSet("", false);
       editSave.disabled = false;
     } catch (_) {
-      if (editCtx && editCtx.clientId === clientId) editNoteSet("Couldn't reach the API. Check your connection.", true);
+      if (editCtx === ctx && token === tokenEl.value.trim()) editNoteSet("Couldn't reach the API. Check your connection.", true);
     }
   });
 
@@ -1564,7 +1616,7 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
     if (!name) { editNoteSet(EDIT_ERR.missing_name, true); return; }
     if (!email) { editNoteSet(EDIT_ERR.bad_email, true); return; }
     const clientId = editCtx.clientId;
-    const row = editCtx.row;
+    const ctx = editCtx, row = ctx.row;
     editSave.disabled = true;
     editNoteSet("Saving...", false);
     try {
@@ -1574,6 +1626,7 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
         body: JSON.stringify({ client_id: clientId, name, email })
       });
       const d = await r.json().catch(() => null);
+      if (editCtx !== ctx || token !== tokenEl.value.trim()) return;
       if (r.ok && d && d.ok) {
         row.querySelector(".name").textContent = d.client.name;
         editClose();
@@ -1581,9 +1634,9 @@ if (tokenEl.value) { loadMe(tokenEl.value.trim()); loadClients(); ciLoad(); } //
       }
       editNoteSet((d && EDIT_ERR[d.error]) || "Couldn't save. Try again.", true);
     } catch (_) {
-      editNoteSet("Couldn't reach the API. Check your connection.", true);
+      if (editCtx === ctx && token === tokenEl.value.trim()) editNoteSet("Couldn't reach the API. Check your connection.", true);
     } finally {
-      editSave.disabled = false;
+      if (editCtx === ctx && token === tokenEl.value.trim()) editSave.disabled = false;
     }
   });
 })();
@@ -1808,6 +1861,11 @@ async function openThread(id,title){
 }
 dialog.addEventListener("close",()=>{++gen;active=null;refreshBadges();});
 if(isCoach){
+  document.getElementById("token").addEventListener("input", () => {
+    ++gen; active=null;
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();
+  });
   document.addEventListener("click",e=>{const b=e.target.closest("button[data-yt-thread]");if(b){openThread(b.dataset.ytThread,"Check-in conversation");}});
   window.yightCheckinThreadBadges=refreshBadges;
   refreshBadges();
