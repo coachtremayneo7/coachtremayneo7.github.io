@@ -148,6 +148,40 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <p class="sub">Your coaching command center</p>
 </div>
 
+
+<!-- YIGHT Intelligence V1: isolated, read-only daily briefing -->
+<style>
+#yiBriefing {border:1px solid #328b83;border-radius:16px;background:var(--card);padding:16px;margin:0 0 20px;}
+#yiBriefing h2 {font-size:18px;margin:0 0 8px;color:#73ded3;}
+#yiBriefing .yi-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;}
+#yiBriefing .yi-stat {padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;}
+#yiBriefing .yi-stat span {display:block;color:#b6c0cb;font-size:12px;line-height:1.35;}
+#yiBriefing .yi-stat strong {display:block;font-size:25px;margin-top:4px;}
+#yiBriefing .yi-links {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+#yiBriefing .yi-links a,#yiBriefing button {display:inline-block;padding:10px 12px;border:1px solid #328b83;border-radius:10px;background:#163936;color:#baf9f3;font:inherit;font-size:14px;text-decoration:none;cursor:pointer;}
+#yiBriefing button:disabled {opacity:.65;cursor:wait;}
+#yiBriefing :focus-visible {outline:2px solid #73ded3;outline-offset:2px;}
+#yiBriefing ul {list-style:none;margin:8px 0;padding:0;}
+#yiBriefing li {padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;}
+#yiBriefing li small {display:block;color:#b6c0cb;font-size:12px;margin-top:4px;}
+#yiBriefing .yi-note {font-size:12px;color:#b6c0cb;line-height:1.5;margin:8px 0;}
+</style>
+<section id="yiBriefing" aria-labelledby="yiHeading">
+  <h2 id="yiHeading">YIGHT Intelligence · Daily Briefing</h2>
+  <button type="button" id="yiRefresh">Refresh briefing</button>
+  <p class="yi-note" id="yiStatus" role="status">Refresh to load your current coaching priorities.</p>
+  <div class="yi-grid">
+    <div class="yi-stat"><span>Active clients</span><strong id="yiRoster">—</strong></div>
+    <div class="yi-stat"><span>Pending review flags</span><strong id="yiFlags">—</strong></div>
+    <div class="yi-stat"><span>Missing check-in flags</span><strong id="yiMissed">—</strong></div>
+    <div class="yi-stat"><span>Missed workout flags</span><strong id="yiActivity">—</strong></div>
+  </div>
+  <ul id="yiActions" aria-label="Top five pending flags"></ul>
+  <p class="yi-note">Review counts reflect existing flags, not every missed session or actual attendance.</p>
+  <div class="yi-links"><a href="review.html">Open check-in review</a><button type="button" id="yiRetention">Check client retention</button></div>
+</section>
+<script defer src="/yight-daily-briefing.js?v=1"></script>
+
 <div class="menu">
 <a class="tile" href="review.html">
 <div class="ic checkins">&#128203;</div>
