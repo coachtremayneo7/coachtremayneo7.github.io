@@ -350,8 +350,222 @@
   const normalize = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const lookup = new Map();
   for (const [slug, ...aliases] of entries) for (const alias of aliases) lookup.set(normalize(alias), slug);
+  // Sports Performance — existing unlisted YouTube demonstrations (Phase 1).
+  const sportsEntries = [
+  [
+    "-6bfUO5jT_s",
+    "Speed and acceleration",
+    "Power Skips",
+    "Power skips",
+    "Power Skip"
+  ],
+  [
+    "qdIGPlogoFs",
+    "Speed and acceleration",
+    "Sprinter Step-Ups",
+    "Sprinter Step Ups",
+    "Sprinter Step Up"
+  ],
+  [
+    "PX4-xJB3o4E",
+    "Speed and acceleration",
+    "Two-Point Starts",
+    "Two-Point Starts",
+    "2 points starts",
+    "Two Point Start",
+    "2 Point Starts",
+    "2 Point Start"
+  ],
+  [
+    "KgQVG85rPhM",
+    "Agility and change of direction",
+    "Carioca Quick Step",
+    "Carioca quick step",
+    "Carioca Quick Steps"
+  ],
+  [
+    "Ic8zwmqIc0M",
+    "Agility and change of direction",
+    "Lateral Short Shuffle",
+    "Lateral short shuffle",
+    "Lateral Short Shuffles"
+  ],
+  [
+    "0zY1w6Xo-og",
+    "Agility and change of direction",
+    "Lateral Shuffle",
+    "Lateral shuffle",
+    "Lateral Shuffles"
+  ],
+  [
+    "2iO9E6_Bv_4",
+    "Agility and change of direction",
+    "Quarter-Arc Run",
+    "Quarter arc run",
+    "Quarter Arc Runs"
+  ],
+  [
+    "cASaMuZMyIk",
+    "Deceleration and landing",
+    "Deceleration Step-Ups",
+    "Deceleration Step-Ups",
+    "Decel Step Ups",
+    "Decel Step Up",
+    "Deceleration Step Up"
+  ],
+  [
+    "G-Wt8Zjjzhw",
+    "Deceleration and landing",
+    "Snap Downs",
+    "Snap downs",
+    "Snap Down",
+    "Snapdown",
+    "Snapdowns"
+  ],
+  [
+    "bw8nl63a12g",
+    "Deceleration and landing",
+    "Two-Point Go and Stops",
+    "Two-Point Go and Stops",
+    "2 point go and stops",
+    "2 Point Go and Stop",
+    "Two Point Go and Stop"
+  ],
+  [
+    "1MC4L6cjUVc",
+    "Plyometrics and jumping",
+    "Alternating Jump Lunges",
+    "Alternating jump lunges",
+    "Alternating Jump Lunge"
+  ],
+  [
+    "C41izMgCpUk",
+    "Plyometrics and jumping",
+    "Approach Box Jumps",
+    "Approach box jumps",
+    "Approach Box Jump"
+  ],
+  [
+    "VmMVb5p4Ros",
+    "Plyometrics and jumping",
+    "Box Jumps",
+    "Box jumps",
+    "Box Jump"
+  ],
+  [
+    "7LSmMF-jczU",
+    "Plyometrics and jumping",
+    "Bulgarian Split Squat Jump",
+    "Bulgarian split squat jump",
+    "Bulgarian Split Squat Jumps"
+  ],
+  [
+    "MjrhNu3xzGk",
+    "Plyometrics and jumping",
+    "Lateral Line Hops",
+    "Lateral line hops",
+    "Lateral Line Hop"
+  ],
+  [
+    "Tqfftiir_XM",
+    "Plyometrics and jumping",
+    "Lateral Pogo Jumps",
+    "Lateral Pogo jumps",
+    "Lateral Pogo Jump"
+  ],
+  [
+    "pPGA8vGCluo",
+    "Plyometrics and jumping",
+    "Line Hops",
+    "Line Hops",
+    "Line Hop"
+  ],
+  [
+    "_tp_kuEGyIo",
+    "Plyometrics and jumping",
+    "Low Squat to Vertical Jump",
+    "Low squat to vertical jump",
+    "Low Squat to Vertical Jumps"
+  ],
+  [
+    "wgFYC86VC04",
+    "Plyometrics and jumping",
+    "Pogo Jumps",
+    "Pogo jumps",
+    "Pogo Jump"
+  ],
+  [
+    "ZiCiRzIWf00",
+    "Plyometrics and jumping",
+    "Single-Leg Forward Pogo Jumps",
+    "Single leg forward pogo jumps",
+    "Single Leg Forward Pogo Jump"
+  ],
+  [
+    "Fu16p22lpZ4",
+    "Plyometrics and jumping",
+    "Single-Leg Pogo Jumps",
+    "Single leg pogo jumps",
+    "Single Leg Pogo Jump"
+  ],
+  [
+    "5sSU9zcuaKo",
+    "Medicine-ball power",
+    "Half-Kneeling Rotational Medicine Ball Toss",
+    "Half-Kneeling Rotational Medicine Ball Toss",
+    "Half Kneeling Med Ball Rotational Toss",
+    "Half Kneeling Rotational Med Ball Toss"
+  ],
+  [
+    "j5Bbt3mgF3U",
+    "Medicine-ball power",
+    "Half-Kneeling Single-Arm Medicine Ball Toss",
+    "Half-Kneeling Single-Arm Medicine Ball Toss",
+    "Half Kneeling Med Ball Single Arm Toss",
+    "Half Kneeling Single Arm Med Ball Toss"
+  ],
+  [
+    "lpv8kBAliFw",
+    "Medicine-ball power",
+    "Kneeling Medicine Ball Side Slams",
+    "Kneeling Medicine Ball Side Slams",
+    "Kneeling Med Ball Side Slams",
+    "Kneeling Medicine Ball Side Slam"
+  ],
+  [
+    "Adc_pwxvLxM",
+    "Medicine-ball power",
+    "Kneeling Medicine Ball Slams",
+    "Kneeling Medicine Ball Slams",
+    "Kneeling Med Ball Slams",
+    "Kneeling Medicine Ball Slam"
+  ],
+  [
+    "GuobYsxOQv8",
+    "Medicine-ball power",
+    "Kneeling Medicine Ball Soccer Toss",
+    "Kneeling Medicine Ball Soccer Toss",
+    "Kneeling Med Ball Soccer Toss"
+  ],
+  [
+    "WhFAj8GSnng",
+    "Medicine-ball power",
+    "Kneeling Medicine Ball Toss",
+    "Kneeling Medicine Ball Toss",
+    "Kneeling Med Ball Toss"
+  ]
+];
+  const sportsLookup = new Map();
+  for (const [id, category, name, ...aliases] of sportsEntries) {
+    for (const alias of [name, ...aliases]) {
+      const key = normalize(alias);
+      if (!lookup.has(key)) sportsLookup.set(key, id);
+    }
+  }
   window.yightExerciseVideo = name => {
     const slug = lookup.get(normalize(name));
-    return slug ? "https://coachtremayne.com/exercise-videos/" + slug + ".mp4" : null;
+    if (slug) return "https://coachtremayne.com/exercise-videos/" + slug + ".mp4";
+    const videoId = sportsLookup.get(normalize(name));
+    return videoId ? "https://www.youtube.com/watch?v=" + videoId : null;
   };
 })();
