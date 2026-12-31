@@ -84,6 +84,15 @@ font-weight:700; font-size:14px; cursor:pointer; }
 #clientSnapshotPanel dt { font-size:12px; color:var(--muted); }
 #clientSnapshotPanel dd { margin:6px 0 0; font-size:17px; font-weight:700; overflow-wrap:anywhere; }
 #clientSnapshotPanel p { margin:6px 0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+#clientSnapshotPanel .snapshot-insights { border-top:1px solid var(--line); margin-top:12px; padding-top:10px; }
+#clientSnapshotPanel .snapshot-insights h4 { margin:0 0 8px; font-size:15px; color:#78dfd3; }
+#clientSnapshotPanel .snapshot-insights ul { list-style:none; padding:0; margin:0 0 8px; display:grid; gap:8px; }
+#clientSnapshotPanel .snapshot-insights li { border-left:3px solid #53c7ba; padding:6px 9px; background:var(--bg); border-radius:5px; overflow-wrap:anywhere; }
+#clientSnapshotPanel .snapshot-insights li.followup { border-left-color:#f7c266; }
+#clientSnapshotPanel .snapshot-insights li strong { display:block; font-size:13px; }
+#clientSnapshotPanel .snapshot-insights li p { margin:4px 0 0; }
+#clientSnapshotPanel .snapshot-insights button { margin:4px 0; padding:10px 12px; border:1px solid #53c7ba; border-radius:9px; background:rgba(83,199,186,.12); color:#78dfd3; cursor:pointer; font-weight:700; }
+
 .cli-actions a.build { background:rgba(47,178,106,.14); border-color:var(--reset); color:#5fd394; }
 .cli-actions a.logs { background:rgba(255,122,45,.14); border-color:var(--travel); color:#ff9a5e; }
 .cli-actions a.photos { background:rgba(139,124,246,.14); border-color:#8b7cf6; color:#c9c1ff; }
@@ -592,6 +601,57 @@ function snapshotMetrics(logs, checkins, now = new Date()) {
   }
   return out;
 }
+
+// V4: suggestions derived solely from V3's already-available metrics.
+function snapshotInsights(data, now = new Date()) {
+  const items = [];
+  const last = snapshotDayNumber(data.last);
+  const today = snapshotDayNumber(snapshotChicagoDay(now));
+  const age = last === null ? null : (today - last) / 86400000;
+  if (age !== null && age >= 14) {
+    items.push({tone:"followup",title:"Consider a check-in",detail:"Latest available check-in was " + age + " days ago. Confirm the client's schedule and ask how training is going."});
+  }
+  if (age !== null && age >= 0 && age <= 7 && (data.energy === "1 / 5" || data.energy === "2 / 5")) {
+    items.push({tone:"followup",title:"Ask about energy",detail:"Recent check-in reported energy at " + data.energy + ". Ask how they are feeling before deciding whether to adjust training."});
+  }
+  if (typeof data.workouts === "string" && /^\d+$/.test(data.workouts) && Number(data.workouts) > 0) {
+    const n = Number(data.workouts);
+    items.push({tone:"positive",title:"Recognize recorded effort",detail:n + (n === 1 ? " workout completion" : " workout completions") + " logged this week. Acknowledge the effort without assuming a target was met."});
+  }
+  return items;
+}
+function renderSnapshotInsights(data, now, ctx, key, run, id) {
+  const items = snapshotInsights(data,now);
+  const section = document.createElement("section"); section.className = "snapshot-insights";
+  const heading = document.createElement("h4"); heading.textContent = "Smart coaching insights";
+  section.append(heading);
+  if (items.length) {
+    const list = document.createElement("ul");
+    for (const item of items) {
+      const li = document.createElement("li"); li.className = item.tone;
+      const title = document.createElement("strong"); title.textContent = item.title;
+      const detail = document.createElement("p"); detail.textContent = item.detail;
+      li.append(title,detail); list.append(li);
+    }
+    section.append(list);
+    const action = document.createElement("button"); action.type = "button"; action.textContent = "Go to Send message";
+    action.addEventListener("click", () => {
+      if (!action.isConnected || activeSnapshot !== ctx || !ctx.row.isConnected ||
+          !ctx.row.open || ctx.row.hidden || !archiveCurrent(key,run)) return;
+      const target = ctx.row.querySelector(".cli-actions button.sendmsg");
+      if (!target || target.disabled || target.dataset.client !== id) return;
+      target.scrollIntoView({block:"nearest"}); target.focus();
+    });
+    section.append(action);
+  } else {
+    const empty = document.createElement("p");
+    empty.textContent = "No suggestion from the available records. Missing data does not establish inactivity.";
+    section.append(empty);
+  }
+  const note = document.createElement("p");
+  note.textContent = "Suggestions only: 14-day check-in recency and 7-day energy window are review prompts, not client deadlines. No attendance, health or weight-goal conclusions. You decide whether to act.";
+  section.append(note); ctx.panel.append(section);
+}
 async function snapshotRead(path, field, key, controller, id) {
   const r = await fetch(API_BASE + path, {method:"GET", headers:authH(key), redirect:"error", cache:"no-store", signal:controller.signal});
   if (!r.ok) throw new Error("unavailable");
@@ -626,7 +686,8 @@ async function openClientSnapshot(button, row, id, key, run) {
     if (!row.isConnected || !row.open || row.hidden || !archiveCurrent(key,run)) { closeClientSnapshot(); return; }
     const logs = lr.status === "fulfilled" ? lr.value : null;
     const checks = cr.status === "fulfilled" ? cr.value : null;
-    const data = snapshotMetrics(logs,checks);
+    const now = new Date();
+    const data = snapshotMetrics(logs,checks,now);
     status.textContent = !logs && !checks ? "Snapshot unavailable. Close and reopen to try again." :
       !logs || !checks ? "Partial snapshot. Unavailable data is marked." : "Recorded client activity";
     const grid = document.createElement("dl");
@@ -648,6 +709,7 @@ async function openClientSnapshot(button, row, id, key, run) {
       const flag = document.createElement("p"); flag.textContent = "Review flag shown at last roster Load. Use the existing Review check-in button.";
       panel.append(flag);
     }
+    renderSnapshotInsights(data,now,ctx,key,run,id);
   } catch (_) {
     if (activeSnapshot === ctx && archiveCurrent(key,run)) status.textContent = "Snapshot unavailable. Close and reopen to try again.";
   } finally { clearTimeout(timer); }
