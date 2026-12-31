@@ -355,6 +355,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:440px;width:100%;box-sizing:border-box">
 <div style="display:flex;justify-content:space-between;align-items:center"><strong>Message client</strong><button type="button" id="msgX" style="background:none;border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer">Close</button></div>
 <div style="margin:12px 0"><div id="msgTo" style="font-weight:700"></div><div id="msgEmail" class="cli-note" style="padding:2px 0"></div></div>
+<p id="msgDraftNote" class="cli-note" hidden>Suggested draft — edit it in your own voice, then confirm if you want to send.</p>
 <input id="msgSubject" maxlength="120" placeholder="Subject" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0f14;color:#fff">
 <textarea id="msgBody" maxlength="5000" rows="6" placeholder="Plain-text message (no HTML)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0f14;color:#fff"></textarea>
 <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px"><input type="checkbox" id="msgConfirm"> I confirm I want to email this message to this client.</label>
@@ -527,10 +528,12 @@ const archivedRefresh = document.getElementById("archivedRefresh");
 const archiveStatus = document.getElementById("archiveStatus");
 let rosterRun = 0, archiveReadyKey = "", archivedRun = 0, archiveBusy = false;
 let activeSnapshot = null;
+let snapshotDraftIntent = null; // synchronous handoff to the existing message composer only
 function closeClientSnapshot() {
   const current = activeSnapshot;
   activeSnapshot = null;
   if (!current) return;
+  if (msgCtx?.snapshotDraft?.snapshot === current) msgClose();
   current.controller.abort();
   current.panel.remove();
   current.button.setAttribute("aria-expanded", "false");
@@ -609,16 +612,34 @@ function snapshotInsights(data, now = new Date()) {
   const today = snapshotDayNumber(snapshotChicagoDay(now));
   const age = last === null ? null : (today - last) / 86400000;
   if (age !== null && age >= 14) {
-    items.push({tone:"followup",title:"Consider a check-in",detail:"Latest available check-in was " + age + " days ago. Confirm the client's schedule and ask how training is going."});
+    items.push({kind:"checkin",tone:"followup",title:"Consider a check-in",detail:"Latest available check-in was " + age + " days ago. Confirm the client's schedule and ask how training is going."});
   }
   if (age !== null && age >= 0 && age <= 7 && (data.energy === "1 / 5" || data.energy === "2 / 5")) {
-    items.push({tone:"followup",title:"Ask about energy",detail:"Recent check-in reported energy at " + data.energy + ". Ask how they are feeling before deciding whether to adjust training."});
+    items.push({kind:"energy",tone:"followup",title:"Ask about energy",detail:"Recent check-in reported energy at " + data.energy + ". Ask how they are feeling before deciding whether to adjust training."});
   }
   if (typeof data.workouts === "string" && /^\d+$/.test(data.workouts) && Number(data.workouts) > 0) {
     const n = Number(data.workouts);
-    items.push({tone:"positive",title:"Recognize recorded effort",detail:n + (n === 1 ? " workout completion" : " workout completions") + " logged this week. Acknowledge the effort without assuming a target was met."});
+    items.push({kind:"recognition",tone:"positive",title:"Recognize recorded effort",detail:n + (n === 1 ? " workout completion" : " workout completions") + " logged this week. Acknowledge the effort without assuming a target was met."});
   }
   return items;
+}
+// V5: deterministic editable drafts. Never generate or transmit a message automatically.
+function snapshotMessageDraft(kind, name, workouts) {
+  const first = typeof name === "string" ? name.trim().split(/\s+/)[0].replace(/[<>\x00-\x1f]/g,"").slice(0,60) : "";
+  const greeting = first ? "Hey " + first + ", " : "Hey, ";
+  if (kind === "checkin") return {subject:"Quick check-in", body:greeting + "just checking in. How's training been going? Anything getting in the way or anything I can help with? Let's get a game plan together."};
+  if (kind === "energy") return {subject:"How are you feeling?", body:greeting + "wanted to check in on how you've been feeling since your last check-in. How's your energy and recovery? Let me know how things are going so we can talk through the plan."};
+  if (kind === "recognition" && typeof workouts === "string" && /^\d+$/.test(workouts) && Number.isSafeInteger(Number(workouts)) && Number(workouts)>0) {
+    const count = Number(workouts);
+    return {subject:"Keep showing up", body:greeting + "I see " + count + (count === 1 ? " workout logged" : " workouts logged") + " this week. I see you putting in the work. Keep showing up and let me know how you're feeling. You've got this!"};
+  }
+  return null;
+}
+function snapshotDraftValid(source) {
+  return !!source && activeSnapshot === source.snapshot && source.snapshot.row.isConnected &&
+    source.snapshot.row.open && !source.snapshot.row.hidden && archiveCurrent(source.key,source.run) &&
+    source.target.isConnected && !source.target.disabled && source.target.dataset.client === source.id &&
+    source.snapshot.row.contains(source.target);
 }
 function renderSnapshotInsights(data, now, ctx, key, run, id) {
   const items = snapshotInsights(data,now);
@@ -631,7 +652,17 @@ function renderSnapshotInsights(data, now, ctx, key, run, id) {
       const li = document.createElement("li"); li.className = item.tone;
       const title = document.createElement("strong"); title.textContent = item.title;
       const detail = document.createElement("p"); detail.textContent = item.detail;
-      li.append(title,detail); list.append(li);
+      const draft = document.createElement("button"); draft.type = "button"; draft.textContent = "Draft message";
+      draft.setAttribute("aria-label","Draft message: " + item.title);
+      draft.addEventListener("click", () => {
+        const target = ctx.row.querySelector(".cli-actions button.sendmsg");
+        if (!draft.isConnected || !target || msgCtx) return;
+        const source = {snapshot:ctx,key,run,id,target,kind:item.kind,workouts:data.workouts};
+        if (!snapshotDraftValid(source)) return;
+        snapshotDraftIntent = source;
+        try { target.click(); } finally { snapshotDraftIntent = null; }
+      });
+      li.append(title,detail,draft); list.append(li);
     }
     section.append(list);
     const action = document.createElement("button"); action.type = "button"; action.textContent = "Go to Send message";
@@ -1194,10 +1225,20 @@ function msgRender() {
   msgEl("msgGo").disabled = !ready;
   msgEl("msgGo").textContent = rec.status === "UNKNOWN" ? "Send again (may duplicate)" : "Send message";
 }
-function msgClose() { msgModal.style.display = "none"; msgCtx = null; }
+function msgClose() {
+  if (msgCtx?.snapshotDraft) {
+    msgEl("msgSubject").value = ""; msgEl("msgBody").value = "";
+    msgEl("msgConfirm").checked = false; msgEl("msgGo").disabled = true;
+  }
+  msgEl("msgDraftNote").hidden = true;
+  msgModal.style.display = "none"; msgCtx = null;
+}
 msgEl("msgX").addEventListener("click", msgClose);
 msgModal.addEventListener("click", (e) => { if (e.target === msgModal) msgClose(); });
 ["msgSubject", "msgBody"].forEach((id) => msgEl(id).addEventListener("input", msgRender));
+["msgSubject", "msgBody"].forEach((id) => msgEl(id).addEventListener("input", () => {
+  if (msgCtx?.snapshotDraft) msgCtx.draftTouched = true;
+}));
 msgEl("msgConfirm").addEventListener("change", msgRender);
 
 document.addEventListener("click", async (e) => {
@@ -1206,8 +1247,12 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.retention === "true" && tokenEl.value.trim() !== retentionToken) return;
   const token = tokenEl.value.trim();
   if (!token || !API_READY) return;
+  const source = snapshotDraftIntent?.target === b ? snapshotDraftIntent : null;
+  if (source && (!snapshotDraftValid(source) || msgCtx)) return;
   const ctx = { seq: ++msgSeq, clientId: b.dataset.client, canSend: false };
+  if (source) ctx.snapshotDraft = source;
   msgCtx = ctx;
+  msgEl("msgDraftNote").hidden = !source;
   msgEl("msgTo").textContent = "Loading…";
   msgEl("msgEmail").textContent = "";
   msgEl("msgSubject").value = ""; msgEl("msgBody").value = ""; msgEl("msgConfirm").checked = false;
@@ -1218,6 +1263,7 @@ document.addEventListener("click", async (e) => {
     const r = await fetch(`${API_BASE}/coach/client-contact?client_id=${encodeURIComponent(ctx.clientId)}`, { headers: authH(token) });
     const d = r.ok ? await r.json() : null;
     if (msgCtx !== ctx) return; // closed or switched while loading: ignore
+    if (ctx.snapshotDraft && !snapshotDraftValid(ctx.snapshotDraft)) { msgClose(); return; }
     if (!d || !d.client) return msgNote(MSG_ERR[r.status === 404 ? "not_found" : r.status === 401 ? "unauthorized" : ""] || "Couldn't load this client.", true);
     msgEl("msgTo").textContent = d.client.name || "Client";
     if (b.dataset.retention === "true" && !msgEl("msgSubject").value && !msgEl("msgBody").value) {
@@ -1228,6 +1274,13 @@ document.addEventListener("click", async (e) => {
     msgEl("msgEmail").textContent = d.client.email || "No registered email";
     if (!d.client.can_send) { msgNote(d.client.archived ? MSG_ERR.client_archived : MSG_ERR.no_email, true); return; }
     ctx.canSend = true;
+    if (ctx.snapshotDraft && !ctx.draftTouched && !msgEl("msgSubject").value && !msgEl("msgBody").value) {
+      const draft = snapshotMessageDraft(ctx.snapshotDraft.kind,d.client.name,ctx.snapshotDraft.workouts);
+      if (draft) {
+        msgEl("msgSubject").value = draft.subject; msgEl("msgBody").value = draft.body;
+        msgEl("msgConfirm").checked = false;
+      }
+    }
     msgRender();
   } catch (_) {
     if (msgCtx === ctx) msgNote("Couldn't reach the API. Check your connection.", true);
@@ -1238,6 +1291,7 @@ msgEl("msgGo").addEventListener("click", async () => {
   const token = tokenEl.value.trim();
   const ctx = msgCtx;
   if (!ctx || !token || !ctx.canSend) return;
+  if (ctx.snapshotDraft && (!snapshotDraftValid(ctx.snapshotDraft) || !msgEl("msgConfirm").checked)) return;
   const clientId = ctx.clientId;
   const rec = msgRecords.get(clientId) || {};
   if (rec.inFlight) return; // one send per client at a time
