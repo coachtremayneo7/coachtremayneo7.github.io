@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Coach TreMayne — Progress</title>
+<title>Progress | YIGHT Coach</title>
 
 <!-- home-screen app behavior (matches the Client Hub) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Coach TreMayne">
+<meta name="apple-mobile-web-app-title" content="YIGHT Coach">
 <meta name="theme-color" content="#0f1319">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Your progress — weight, weekly consistency, and check-in history.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1319'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1319'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EY%3C/text%3E%3C/svg%3E">
 
 <style>
 :root{
@@ -115,8 +115,9 @@ border:1px solid var(--line); border-radius:999px; padding:8px 16px; }
 <body>
 <div class="wrap">
 <header class="head">
-<div class="logo">T</div>
+<div class="logo" id="pageCoachLogo">Y</div>
 <h1>Progress</h1>
+<p class="sub" id="pageCoachName" hidden></p>
 <p class="sub" id="sub">Loading your progress…</p>
 <span class="chip hide" id="goalchip"></span>
 </header>
@@ -497,6 +498,8 @@ return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="
 }
 })();
 </script>
+<script src="/yight-client-context.js"></script>
+<script src="/yight-secondary-branding.js" data-page="Progress"></script>
 </body>
 </html>
 
