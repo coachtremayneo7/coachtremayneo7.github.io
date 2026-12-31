@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Food Tracker" />
-<title>Food Tracker · Coach TreMayne</title>
+<title>Food Tracker | YIGHT Coach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -154,7 +154,7 @@
 </head>
 <body>
   <div class="wrap">
-    <p class="eyebrow">Coaching tool</p>
+    <p class="eyebrow" id="pageCoachName">Coaching tool</p>
     <h1>Food Tracker</h1>
     <p class="lede">Log what you eat for any day. Logging works offline and syncs when you are back online. You choose whether a copy is saved to the coaching server and whether your coach can see the last 30 days.</p>
 
@@ -280,7 +280,7 @@
     </div>
 
     <p class="disclaimer">Numbers are estimates for common portions, not exact nutrition data or medical advice. USDA values come from the USDA FoodData Central database. Portions vary; for precise tracking, weigh your food.</p>
-    <footer>Built by Coach TreMayne</footer>
+    <footer id="pageCoachFooter">YIGHT Coach</footer>
   </div>
 
   <div class="modal hidden" id="editModal">
@@ -1002,6 +1002,8 @@ renderFoods(""); render(); renderMeals(); renderBuilder(); renderImport();
 if (TOKEN) loadConsent();
 else setStatus("Phone-only mode: open your personal link from Coach TreMayne to sync.");
 </script>
+<script src="/yight-client-context.js"></script>
+<script src="/yight-secondary-branding.js" data-page="Food Tracker"></script>
 </body>
 </html>
 
