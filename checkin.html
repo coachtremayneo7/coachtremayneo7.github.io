@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weekly Check-in — Coach TreMayne</title>
+<script>if(new URLSearchParams(location.search).get("c")) {document.documentElement.classList.add("client-context-pending");document.title="Weekly Check-in — YIGHT Coach";}</script>
+<script src="/yight-client-context.js"></script>
 <style>
 :root { --ink:#e8edf2; --muted:#94a3b8; --line:#2a333f; --card:#141b24; --brand:#37c46b; --brand2:#37c46b; --on-brand:#04140a; --bg:#0a1712; }
 * { box-sizing:border-box; }
@@ -34,6 +36,7 @@ background:var(--brand); border:0; border-radius:14px; cursor:pointer; }
 /* brand bar — colored per client brand (dd amber / reset green / travel orange) */
 .brandbar { background:var(--brand); color:var(--on-brand); }
 .brandbar span { display:block; max-width:520px; margin:0 auto; padding:14px 18px; font-weight:800; letter-spacing:-.01em; }
+.client-context-pending .brandbar,.client-context-pending .wrap{visibility:hidden}
 </style>
 </head>
 <body>
@@ -65,7 +68,7 @@ Hidden so the client never sees a cryptic code. -->
 <label for="notes">Anything I should know? <span class="hint">(optional)</span></label>
 <textarea id="notes" placeholder="Travel, soreness, wins, struggles…"></textarea>
 
-<button class="submit" id="submit">Submit check-in</button>
+<button class="submit" id="submit" disabled>Submit check-in</button>
 <div class="msg" id="msg"></div>
 </div>
 
@@ -91,7 +94,8 @@ reset: { name:"The Reset", brand:"#37c46b", on:"#04140a", bg:"#0a1712" },
 dd: { name:"Diesel & Discipline", brand:"#FFB020", on:"#1a1200", bg:"#17130a" },
 travel: { name:"Travel Plan", brand:"#ff7a2d", on:"#1a0d02", bg:"#17110a" },
 };
-const b = BRANDS[(params.get("b") || "reset").toLowerCase()] || BRANDS.reset;
+const legacyBrand = BRANDS[(params.get("b") || "reset").toLowerCase()] || BRANDS.reset;
+const b = cid ? {name:"YIGHT Coach",brand:"#3b82f6",on:"#081222",bg:"#101721"} : legacyBrand;
 const rootStyle = document.documentElement.style;
 rootStyle.setProperty("--brand", b.brand);
 rootStyle.setProperty("--brand2", b.brand);
@@ -111,6 +115,31 @@ energy = Number(bx.dataset.v);
 const msg = document.getElementById("msg");
 const btn = document.getElementById("submit");
 const show = (t, cls) => { msg.textContent = t; msg.className = "msg " + cls; };
+let verified = false;
+async function initBrand() {
+  try {
+    if (!cid) { btn.disabled=false; return; }
+    const context = window.YightClientContext && await YightClientContext.load();
+    if (!context || !["owner","independent"].includes(context.kind)) { show("We couldn't verify your personal link. Refresh or ask your coach for help.","err"); return; }
+    const owner = context.kind === "owner";
+    const theme = owner ? legacyBrand : {name:context.name,brand:context.accent,on:"#ffffff",bg:"#101721"};
+    if (!owner) {
+      // Existing token-scoped progress endpoint supplies the client name. No history is displayed or persisted.
+      const name = await YightClientContext.clientName();
+      if (!name) { show("We couldn't verify the client on this link. Refresh or ask your coach for help.","err"); return; }
+      document.querySelector("#form-view .sub").textContent = "Check-in for " + name + " · " + context.name;
+    }
+    rootStyle.setProperty("--brand",theme.brand);
+    rootStyle.setProperty("--brand2",theme.brand);
+    rootStyle.setProperty("--on-brand",theme.on);
+    rootStyle.setProperty("--bg",theme.bg);
+    document.getElementById("brandname").textContent=theme.name;
+    document.title="Weekly Check-in — "+theme.name;
+    verified=true; btn.disabled=false;
+  } catch (_) { show("Check-in unavailable. Please refresh.","err"); }
+  finally { document.documentElement.classList.remove("client-context-pending"); }
+}
+initBrand();
 
 btn.addEventListener("click", async () => {
 const token = clientInput.value.trim();
@@ -119,6 +148,7 @@ const weightRaw = document.getElementById("weight").value.trim();
 const notes = document.getElementById("notes").value.trim();
 
 if (!token) return show("Open the personal link I sent you — this page needs your code.", "err");
+if (!verified || token !== cid) return show("We couldn't verify your personal link. Refresh or ask your coach for help.","err");
 if (!Number.isInteger(workouts_done) || workouts_done < 0)
 return show("Enter how many workouts you completed (0 or more).", "err");
 
