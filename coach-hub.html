@@ -66,6 +66,9 @@ font-weight:700; font-size:14px; cursor:pointer; }
 .cli-note.err { color:#fca5a5; }
 .client { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 14px; margin-bottom:12px; }
 .client .name { font-size:16px; font-weight:700; }
+#cliList .client-summary { cursor:pointer; }
+#cliList .client-summary .badges { margin:6px 0 0; }
+#cliList details.client[open] > .cli-actions { margin-top:12px; }
 .badges { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; }
 .badge { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.03em; padding:3px 9px; border-radius:999px; border:1px solid; }
 .badge.custom { color:#5fd394; border-color:var(--reset); background:rgba(47,178,106,.12); }
@@ -523,14 +526,14 @@ for (const f of (d.pending || [])) waiting.add(f.client_id);
 // render base rows now (plan badge fills in per-client below)
 listEl.innerHTML = "";
 for (const c of clients) {
-const row = document.createElement("div");
+const row = document.createElement("details");
 row.className = "client";
 row.innerHTML =
-`<div class="name">${esc(c.name || c.id)}</div>
-<div class="badges">
+`<summary class="client-summary"><span class="name">${esc(c.name || c.id)}</span>
+<span class="badges">
 <span class="badge plan standard" data-plan="${esc(c.id)}">Standard</span>
 ${waiting.has(c.id) ? `<span class="badge waiting">Check-in waiting</span>` : ``}
-</div>
+</span></summary>
 <div class="cli-actions">
 <a class="build" href="plans.html?client=${encodeURIComponent(c.id)}">Edit workout</a>
 <a class="logs" href="coach-logs.html?client=${encodeURIComponent(c.id)}">Workouts</a>
