@@ -40,7 +40,20 @@
       if (logo) logo.textContent = "T";
       if (page === "Progress" && appTitle) appTitle.content = "Coach TreMayne";
       if (footer) footer.textContent = "Built by Coach TreMayne";
-      setIcon("T", true);
+      if (ctx.kind === "owner" && page === "Progress" && logo) {
+        // YIGHT platform artwork is shown only on the verified owner's Progress page.
+        // Independent coach initials and all other pages retain their existing behavior.
+        const img = document.createElement("img");
+        img.src = "/client-hub/yight-icon-192.png";
+        img.alt = "YIGHT Coach logo";
+        img.width = 58;
+        img.height = 58;
+        img.style.borderRadius = "16px";
+        logo.replaceChildren(img);
+        if (icon) { icon.type = "image/png"; icon.href = img.src; }
+      } else {
+        setIcon("T", true);
+      }
       return;
     }
     if (ctx.kind !== "independent") return; // no owner fallback on failed personal lookup
