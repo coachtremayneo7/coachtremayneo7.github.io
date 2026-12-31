@@ -149,7 +149,7 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 </div>
 
 
-<!-- YIGHT Intelligence V1: isolated, read-only daily briefing -->
+<!-- YIGHT Intelligence V2: isolated, read-only smart priorities -->
 <style>
 #yiBriefing {border:1px solid #328b83;border-radius:16px;background:var(--card);padding:16px;margin:0 0 20px;}
 #yiBriefing h2 {font-size:18px;margin:0 0 8px;color:#73ded3;}
@@ -164,6 +164,8 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 #yiBriefing ul {list-style:none;margin:8px 0;padding:0;}
 #yiBriefing li {padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;}
 #yiBriefing li small {display:block;color:#b6c0cb;font-size:12px;margin-top:4px;}
+#yiBriefing li button {margin-top:8px;}
+#yiBriefing h3 {font-size:15px;margin:16px 0 4px;}
 #yiBriefing .yi-note {font-size:12px;color:#b6c0cb;line-height:1.5;margin:8px 0;}
 </style>
 <section id="yiBriefing" aria-labelledby="yiHeading">
@@ -179,8 +181,12 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
   <ul id="yiActions" aria-label="Top five pending flags"></ul>
   <p class="yi-note">Review counts reflect existing flags, not every missed session or actual attendance.</p>
   <div class="yi-links"><a href="review.html">Open check-in review</a><button type="button" id="yiRetention">Check client retention</button></div>
+  <h3>Client follow-up priorities</h3>
+  <p class="yi-note" id="yiFollowStatus" role="status">Run the existing client activity check to see follow-up priorities here.</p>
+  <ul id="yiFollowActions" aria-label="Top five client follow-ups"></ul>
+  <p class="yi-note">Based on last recorded activity, not actual attendance or predicted churn.</p>
 </section>
-<script defer src="/yight-daily-briefing.js?v=1"></script>
+<script defer src="/yight-daily-briefing.js?v=2"></script>
 
 <div class="menu">
 <a class="tile" href="review.html">
