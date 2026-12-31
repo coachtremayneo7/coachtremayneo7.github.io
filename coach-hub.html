@@ -92,6 +92,12 @@ background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--mute
 .cli-actions button.editc { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
   background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#fff; }
 .cli-actions button.editc:disabled { opacity:.6; cursor:default; }
+.cli-actions button.archive-client { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer; background:rgba(248,113,113,.08); border:1px solid #b96b6b; color:#fca5a5; }
+.cli-actions button.archive-client:disabled, #archivedPanel button:disabled { opacity:.5; cursor:default; }
+#archivedPanel summary { cursor:pointer; font-weight:700; }
+#archivedList .archive-row { display:flex; align-items:center; gap:8px; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); }
+#archivedList .archive-row span { min-width:0; overflow-wrap:anywhere; }
+#archivedList button { padding:10px 14px; border-radius:10px; background:var(--card); border:1px solid var(--reset); color:#5fd394; font-weight:700; cursor:pointer; }
 .cli-actions button.foodv { flex:1; padding:11px; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer;
   background:rgba(240,160,32,.14); border:1px solid var(--dd); color:#f7c266; }
 /* Send message: every client card, every coach */
@@ -311,6 +317,13 @@ background:rgba(139,124,246,.14); border:1px solid #8b7cf6; color:#c9c1ff; }
 <button type="button" id="acCopy">Copy Client Link</button>
 </div>
 
+<p id="archiveStatus" class="cli-note" role="status" tabindex="-1" hidden></p>
+<details id="archivedPanel" class="client" style="margin-top:14px">
+  <summary>Archived clients</summary>
+  <p class="cli-note">Former clients stay saved here. Archiving and restoring do not change billing or cancel bookings.</p>
+  <button type="button" class="ac-btn" id="archivedRefresh">Refresh archived clients</button>
+  <div id="archivedList" aria-live="polite"><div class="cli-note">Load your clients first.</div></div>
+</details>
 <div id="clientFinder" class="client-finder" hidden>
 <input id="clientSearch" type="search" placeholder="Search client by name…" aria-label="Search clients by name" autocomplete="off">
 <div id="clientLetters" class="client-letters" aria-label="Filter clients by first letter"></div>
@@ -489,7 +502,121 @@ const note = (t, err) => { listEl.innerHTML = `<div class="cli-note${err ? " err
  });
  tokenEl.addEventListener("input", () => retentionReset());
 
+// Archive/restore uses the existing coach-scoped management routes, never deletes records.
+const archivedPanel = document.getElementById("archivedPanel");
+const archivedList = document.getElementById("archivedList");
+const archivedRefresh = document.getElementById("archivedRefresh");
+const archiveStatus = document.getElementById("archiveStatus");
+let rosterRun = 0, archiveReadyKey = "", archivedRun = 0, archiveBusy = false;
+function archiveNotice(message, error = false, focus = false) {
+  archiveStatus.className = "cli-note" + (error ? " err" : "");
+  archiveStatus.textContent = message;
+  archiveStatus.hidden = !message;
+  if (focus) archiveStatus.focus();
+}
+function clearArchived(message = "Load your clients first.") {
+  ++archivedRun;
+  archivedList.textContent = message;
+  archivedRefresh.disabled = false;
+}
+function archiveCurrent(key, run) {
+  return !!key && key === tokenEl.value.trim() && key === archiveReadyKey && run === rosterRun;
+}
+function invalidateArchive() {
+  archiveReadyKey = "";
+  listEl.querySelectorAll("button.archive-client").forEach(b => { b.disabled = true; });
+  clearArchived();
+}
+tokenEl.addEventListener("input", () => {
+  ++rosterRun;
+  invalidateArchive();
+  archiveNotice("");
+});
+async function loadArchived() {
+  const key = tokenEl.value.trim(), run = rosterRun;
+  if (!archiveCurrent(key, run)) { clearArchived(); return; }
+  const read = ++archivedRun;
+  archivedList.textContent = "Loading archived clients…";
+  archivedRefresh.disabled = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(API_BASE + "/coach/clients/archived", {
+      headers: authH(key), cache: "no-store", redirect: "error", signal: ctrl.signal
+    });
+    const d = await r.json();
+    if (!r.ok || !Array.isArray(d.clients)) throw new Error("unavailable");
+    if (read !== archivedRun || !archiveCurrent(key, run)) return;
+    archivedList.replaceChildren();
+    if (!d.clients.length) { archivedList.textContent = "No archived clients."; return; }
+    for (const c of d.clients) {
+      if (typeof c.id !== "string" || !c.id || !c.archived_at) continue;
+      const row = document.createElement("div"); row.className = "archive-row";
+      const name = document.createElement("span"); name.textContent = String(c.name || c.id);
+      const restore = document.createElement("button"); restore.type = "button"; restore.textContent = "Restore";
+      restore.setAttribute("aria-label", "Restore " + name.textContent);
+      restore.addEventListener("click", () => {
+        if (read === archivedRun) changeArchive(restore, c.id, name.textContent, false, key, run);
+      });
+      row.append(name, restore); archivedList.append(row);
+    }
+    if (!archivedList.children.length) archivedList.textContent = "Archived client records unavailable.";
+  } catch (_) {
+    if (read === archivedRun && archiveCurrent(key, run)) archivedList.textContent = "Could not load archived clients. Try Refresh.";
+  } finally {
+    clearTimeout(timer);
+    if (read === archivedRun) archivedRefresh.disabled = false;
+  }
+}
+archivedPanel.addEventListener("toggle", () => {
+  if (archivedPanel.open) loadArchived();
+  else clearArchived();
+});
+archivedRefresh.addEventListener("click", loadArchived);
+async function changeArchive(button, id, name, archive, key, run) {
+  if (!button.isConnected || !archiveCurrent(key, run) || archiveBusy) return;
+  const action = archive ? "Archive" : "Restore";
+  const question = archive
+    ? "Archive " + name + "? Their coaching history stays saved, but archived client access is disabled. Billing and bookings are not cancelled."
+    : "Restore " + name + " to your client roster? Billing and bookings will not change.";
+  if (!window.confirm(question) || !button.isConnected || !archiveCurrent(key, run) || archiveBusy) return;
+  archiveBusy = true;
+  button.disabled = true;
+  archiveNotice(action + " in progress…");
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(API_BASE + (archive ? "/coach/client/archive" : "/coach/client/restore"), {
+      method: "POST", headers: { ...authH(key), "content-type": "application/json" },
+      body: JSON.stringify({client_id: id}), cache: "no-store", redirect: "error", signal: ctrl.signal
+    });
+    const d = await r.json();
+    if (!r.ok || d.ok !== true || d.archived !== archive || typeof d.changed !== "boolean") throw new Error("unconfirmed");
+    if (!archiveCurrent(key, run)) {
+      if (tokenEl.value.trim() === key) {
+        invalidateArchive();
+        archiveNotice("Client status may have changed. Tap Load to refresh before continuing.", true, true);
+      }
+      return;
+    }
+    archiveNotice(name + (archive ? " archived." : " restored."), false, true);
+    // Reuse the existing Load workflow: reset briefing/retention, refresh roster and check-ins.
+    document.getElementById("load").click();
+  } catch (_) {
+    if (tokenEl.value.trim() === key) {
+      invalidateArchive();
+      archiveNotice("Could not confirm " + action.toLowerCase() + ". Tap Load to check the current status before retrying.", true, true);
+    }
+  } finally {
+    clearTimeout(timer);
+    archiveBusy = false;
+    if (button.isConnected && archiveCurrent(key, run)) button.disabled = false;
+  }
+}
+
 async function loadClients() {
+ const run = ++rosterRun;
+ invalidateArchive();
  retentionReset();
 if (!API_READY) return note("API host is not configured.", true);
 const token = tokenEl.value.trim();
@@ -502,15 +629,23 @@ finderEl.hidden = true; clientRows = [];
 let clients = [];
 try {
 const r = await fetch(`${API_BASE}/coach/clients`, { headers: authH(token) });
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
 if (r.status === 401) return note("Token rejected. Check it and try again.", true);
 if (!r.ok) throw new Error("HTTP " + r.status);
 const d = await r.json();
-clients = d.clients || [];
+if (!Array.isArray(d.clients)) throw new Error("Invalid client list");
+clients = d.clients;
 } catch (e) {
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
 return note("Couldn't reach the API (" + e.message + "). Check your connection.", true);
 }
-if (token === tokenEl.value.trim()) retentionReset(token, clients);
- if (!clients.length) return note("No clients yet.");
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
+retentionReset(token, clients);
+if (!clients.length) {
+ archiveReadyKey = token;
+ if (archivedPanel.open) loadArchived();
+ return note("No clients yet.");
+}
 clients.sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
 
 // 2) pending flags (optional enrichment). If it fails, we still show clients — just no 'waiting' badge.
@@ -524,6 +659,7 @@ for (const f of (d.pending || [])) waiting.add(f.client_id);
 } catch (_) { /* non-fatal: leave waiting empty */ }
 
 // render base rows now (plan badge fills in per-client below)
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
 listEl.innerHTML = "";
 for (const c of clients) {
 const row = document.createElement("details");
@@ -546,18 +682,25 @@ ${retentionClients.some(x => x.id === c.id) ? `<button type="button" class="send
 <button type="button" class="editc" data-client="${esc(c.id)}">Edit client</button>
 <button type="button" class="foodv" data-client="${esc(c.id)}">Nutrition</button>
 ${waiting.has(c.id) ? `<a class="review" href="review.html">Review check-in</a>` : ``}
+<button type="button" class="archive-client">Archive client</button>
 </div>`;
+const archiveButton = row.querySelector("button.archive-client");
+archiveButton.addEventListener("click", () => changeArchive(archiveButton, String(c.id), row.querySelector(".name").textContent, true, token, run));
 listEl.appendChild(row);
 clientRows.push({ name: String(c.name || c.id).trim(), row });
 }
 setupClientFinder();
+archiveReadyKey = token;
+if (archivedPanel.open) loadArchived();
 
 // 3) per-client plan check (optional enrichment). Failures just leave the 'Standard' default.
 for (const c of clients) {
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
 try {
 const r = await fetch(`${API_BASE}/coach/workout-plan?client_id=${encodeURIComponent(c.id)}`, { headers: authH(token) });
 if (!r.ok) continue;
 const d = await r.json();
+if (run !== rosterRun || token !== tokenEl.value.trim()) return;
 if (d.has_plan) {
 const badge = listEl.querySelector(`.badge.plan[data-plan="${CSS.escape(c.id)}"]`);
 if (badge) { badge.textContent = "Custom plan"; badge.classList.remove("standard"); badge.classList.add("custom"); }
