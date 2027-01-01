@@ -345,7 +345,39 @@
   ["standing-dumbbell-chest-fly","Standing Dumbbell Chest Fly","Standing DB Chest Fly","Standing Dumbbell Fly"],
   ["standing-dumbbell-low-to-high-fly","Standing Dumbbell Low-to-High Fly","Standing DB Low to High Fly","Dumbbell Low to High Fly","Low to High Dumbbell Fly"],
   ["dumbbell-around-the-world-raise","Dumbbell Around-the-World Raise","DB Around the World Raise","Dumbbell Around the World"],
-  ["alternating-dumbbell-gorilla-row","Alternating Dumbbell Gorilla Row","Dumbbell Gorilla Row","Alternating DB Gorilla Row","Gorilla Row"]
+  ["alternating-dumbbell-gorilla-row","Alternating Dumbbell Gorilla Row","Dumbbell Gorilla Row","Alternating DB Gorilla Row","Gorilla Row"],
+  // Batch 7 — core demonstrations, January 2027.
+  ["abdominal-crunch","Abdominal Crunch","Crunch","Bodyweight Crunch","Ab Crunch"],
+  ["bicycle-crunch","Bicycle Crunch","Bicycle Crunches","Bicycle Abs"],
+  ["figure-four-cross-body-crunch","Figure-Four Cross-Body Crunch","Figure Four Crunch","Figure 4 Cross Body Crunch","Cross-Body Crunch"],
+  ["alternating-cross-body-crunch","Alternating Cross-Body Crunch","Alternating Cross Body Crunches","Alternating Cross Crunch"],
+  ["mcgill-curl-up","McGill Curl-Up","McGill Curl Up","McGill Curlup"],
+  ["bent-knee-fallout","Bent-Knee Fallout","Bent Knee Fall Out","Bent Knee Fallouts"],
+  ["seated-knee-tuck","Seated Knee Tuck","Seated Knee Tucks","Seated Knee Ins"],
+  ["hollow-body-rock","Hollow Body Rock","Hollow Body Rocks","Hollow Rock"],
+  ["forearm-plank-hip-dips","Forearm Plank Hip Dips","Forearm Plank Hip Dip","Plank Hip Dips","Elbow Plank Hip Dips"],
+  ["long-lever-forearm-plank","Long-Lever Forearm Plank","Long Lever Elbow Plank","Extended Forearm Plank"],
+  ["long-lever-straight-arm-plank","Long-Lever Straight-Arm Plank","Extended Straight Arm Plank","Long Lever High Plank"],
+  ["side-plank-leg-raise","Side Plank Leg Raise","Side Plank Leg Lift","Side Plank with Leg Raise"],
+  ["side-plank-knee-to-elbow-crunch","Side Plank Knee-to-Elbow Crunch","Side Plank Knee to Elbow","Side Plank Crunch"],
+  ["spiderman-plank","Spiderman Plank","Spider-Man Plank","Spider Plank"],
+  ["reverse-plank-hold","Reverse Plank Hold","Reverse Plank","Reverse Plank Isometric"],
+  ["standing-plank-walkout","Standing Plank Walkout","Plank Walkout","Inchworm Walkout"],
+  ["dumbbell-crunch","Dumbbell Crunch","DB Crunch","Weighted Crunch"],
+  ["dumbbell-sit-up","Dumbbell Sit-Up","DB Sit Up","Weighted Sit-Up"],
+  ["dumbbell-pullover-crunch-with-knee-tuck","Dumbbell Pullover Crunch with Knee Tuck","DB Pullover Crunch with Knee Tuck","Dumbbell Pullover Crunch"],
+  ["dumbbell-hollow-body-hold","Dumbbell Hollow Body Hold","DB Hollow Body Hold","Weighted Hollow Body Hold"],
+  ["dumbbell-weighted-forearm-side-plank","Dumbbell Weighted Forearm Side Plank","DB Forearm Side Plank","Dumbbell Weighted Side Plank","Weighted Forearm Side Plank"],
+  ["dumbbell-weighted-straight-arm-side-plank","Dumbbell Weighted Straight-Arm Side Plank","DB Weighted Straight Arm Side Plank","Weighted High Side Plank"],
+  ["dumbbell-side-plank-dip","Dumbbell Side Plank Dip","DB Side Plank Dip","Dumbbell Side Plank Hip Dip","Weighted Side Plank Dip"],
+  ["bench-supported-dumbbell-bird-dog-row","Bench-Supported Dumbbell Bird Dog Row","Dumbbell Bird Dog Row","DB Bird Dog Row","Bench Supported Bird Dog Row"],
+  ["single-arm-dumbbell-overhead-march","Single-Arm Dumbbell Overhead March","Single Arm DB Overhead March","Dumbbell Overhead March"],
+  ["single-arm-dumbbell-suitcase-march","Single-Arm Dumbbell Suitcase March","Dumbbell Suitcase March","DB Suitcase March"],
+  ["double-dumbbell-front-rack-march","Double Dumbbell Front Rack March","Double DB Front Rack March","Dumbbell Front Rack March"],
+  ["double-dumbbell-shoulder-rack-march","Double Dumbbell Shoulder Rack March","Double DB Shoulder Rack March","Dumbbell Shoulder Rack March"],
+  ["standing-dumbbell-cross-body-knee-drive","Standing Dumbbell Cross-Body Knee Drive","Standing DB Cross Body Knee Drive","Dumbbell Cross Body Knee Drive"],
+  ["dumbbell-forearm-side-plank-row","Dumbbell Forearm Side Plank Row","Dumbbell Side Plank Row","DB Forearm Side Plank Row"],
+  ["dumbbell-straight-arm-side-plank-row","Dumbbell Straight-Arm Side Plank Row","DB Straight Arm Side Plank Row","Dumbbell High Side Plank Row"]
 ];
   const normalize = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const lookup = new Map();
@@ -622,3 +654,4 @@
     return videoId ? "https://www.youtube.com/watch?v=" + videoId : null;
   };
 })();
+
