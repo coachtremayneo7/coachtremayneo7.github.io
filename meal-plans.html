@@ -191,6 +191,66 @@
       <span class="pill" id="planState"></span>
     </div>
     <div class="banner" id="banner" hidden role="status"></div>
+    <!-- BEGIN V7 additive panel -->
+    <section class="panel" id="v7Panel" hidden style="margin-bottom:18px">
+      <div class="row" style="justify-content:space-between">
+        <h3>YIGHT Intelligence V7</h3>
+        <button type="button" class="primary" id="v7Toggle">Generate AI Meal Plan</button>
+      </div>
+      <form id="v7Form" hidden>
+        <p class="hint" style="margin-top:12px">Use targets you have already approved for your adult client. V7 does not calculate or prescribe nutrition targets.</p>
+        <div class="grid2">
+          <label class="field"><span class="lab">Daily calories (coach target)</span><input id="v7Calories" type="number" min="1800" max="4500" step="1" required placeholder="Approved target"></label>
+          <label class="field"><span class="lab">Daily protein (g)</span><input id="v7Protein" type="number" min="60" max="250" step="1" required placeholder="Approved target"></label>
+          <label class="field"><span class="lab">Carbohydrates (g, optional)</span><input id="v7Carbs" type="number" min="130" max="650" step="1" placeholder="Leave both blank if not set"></label>
+          <label class="field"><span class="lab">Fat (g, optional)</span><input id="v7Fat" type="number" min="45" max="180" step="1" placeholder="Leave both blank if not set"></label>
+          <label class="field"><span class="lab">Day guides</span><select id="v7Days"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+          <label class="field"><span class="lab">Meals per day</span><select id="v7Meals"><option value="3">3 meals</option><option value="4">3 meals + snack</option></select></label>
+          <label class="field"><span class="lab">Eating preference</span><select id="v7Pattern"><option value="balanced">Mixed foods</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="pescatarian">Pescatarian</option></select></label>
+          <label class="field"><span class="lab">Meal style</span><select id="v7Preference"><option value="simple">Simple</option><option value="budget">Budget-friendly</option><option value="meal_prep">Meal prep</option><option value="portable">Portable</option></select></label>
+        </div>
+        <fieldset id="v7Exclusions" style="border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:10px">
+          <legend>Exclude foods by preference (optional)</legend>
+          <div class="grid2">
+            <label class="inline"><input type="checkbox" value="dairy"> Dairy</label>
+            <label class="inline"><input type="checkbox" value="eggs"> Eggs</label>
+            <label class="inline"><input type="checkbox" value="fish"> Fish</label>
+            <label class="inline"><input type="checkbox" value="shellfish"> Shellfish</label>
+            <label class="inline"><input type="checkbox" value="wheat"> Wheat</label>
+            <label class="inline"><input type="checkbox" value="soy"> Soy</label>
+            <label class="inline"><input type="checkbox" value="peanuts"> Peanuts</label>
+            <label class="inline"><input type="checkbox" value="tree_nuts"> Tree nuts</label>
+            <label class="inline"><input type="checkbox" value="sesame"> Sesame</label>
+            <label class="inline"><input type="checkbox" value="pork"> Pork</label>
+            <label class="inline"><input type="checkbox" value="beef"> Beef</label>
+          </div>
+        </fieldset>
+        <p class="hint">Food exclusions and eating preferences are filtered in YIGHT. The AI receives the eligible food choices, meal style and approved targets, which may indirectly reflect preferences, not explicit exclusion labels or identifying client data. This is not an allergy or medical-diet safety check. Verify ingredients, portions and nutrition before publishing. AI estimates are not verified against a nutrient database.</p>
+        <label class="inline" style="align-items:flex-start;margin-bottom:10px"><input id="v7Adult" type="checkbox" required> I confirm the client is an adult, the entered targets are appropriate, and this is not a medical or allergy-management diet.</label>
+        <div class="row"><button type="submit" class="primary" id="v7Generate">Generate meal draft</button></div>
+      </form>
+      <p class="status" id="v7Status" role="status" aria-live="polite"></p>
+      <div id="v7Review" hidden>
+        <div class="preview" id="v7Preview" style="max-height:470px;overflow:auto"></div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="primary" id="v7Apply">Use draft in editor</button>
+          <button type="button" id="v7Discard">Discard draft</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" id="v7Groceries">Review grocery list from saved plan</button>
+      </div>
+      <p class="status" id="v7GStatus" role="status" aria-live="polite"></p>
+      <div id="v7GReview" hidden>
+        <p class="hint">Shopping quantities add up the portions in the first option of each meal. Cooked weights may need conversion to purchase weights. Edit or uncheck items before adding them; existing items are not edited or removed.</p>
+        <div id="v7GList" class="stack" style="max-height:500px;overflow:auto"></div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="primary" id="v7GAdd">Add selected groceries</button>
+          <button type="button" id="v7GDiscard">Discard list draft</button>
+        </div>
+      </div>
+    </section>
+    <!-- END V7 additive panel -->
     <div id="editor"></div>
   </main>
 
@@ -586,6 +646,7 @@
     if ((planDirty() || noteDirty()) && !confirm("You have unsaved changes for " + current.name + ". Switch anyway and lose them?")) {
       e.target.value = lastSel; return;
     }
+    v7Reset();
     lastSel = id;
     if (!id) { current = null; plan = null; $("app").hidden = true; $("savebar").hidden = true; $("pick").hidden = false; return; }
     await loadClient(id);
@@ -595,6 +656,7 @@
     const c = clients.find((x) => x.id === id);
     if (!c) return;                       // only ids from the server's own client list are ever used
     current = { id: c.id, name: c.name };
+    const v7LoadInstance = current;
     plan = null; render();
     $("pick").hidden = true; $("app").hidden = false; $("savebar").hidden = false;
     $("clientName").textContent = c.name;
@@ -620,6 +682,7 @@
     showPlanState(r.data.updated_at);
     render(); refreshSaveBar();
     loadGroceries();
+    if (current === v7LoadInstance) v7Show(c);
   }
   function showPlanState(updatedAt) {
     const el = $("planState");
@@ -635,6 +698,7 @@
     try { payload = toPayload(plan); }
     catch (err) { setStatus($("saveStatus"), err.message, "err"); return; }
     const id = current.id;
+    if (!v7ConfirmSave(payload)) return;
     if (importedPending && hasSavedPlan &&
         !confirm("Save the IMPORTED plan for " + current.name + "?\n\nThis replaces the meal plan " + current.name + " can see right now.")) {
       setStatus($("saveStatus"), "Not saved.", "busy"); return;
@@ -647,6 +711,7 @@
     if (!r.ok) { setStatus($("saveStatus"), errText(r.error), "err"); return; }
     hasSavedPlan = !!r.data.has_plan;
     importedPending = false;
+    v7AiPending = false;
     plan = toEditor(r.data.plan);          // show exactly what the server stored
     savedSnap = JSON.stringify(plan);
     render();
@@ -673,6 +738,7 @@
     }
     plan = toEditor(JSON.parse(JSON.stringify(r.data.plan)));  // brand-new objects: fully independent copy
     importedPending = false;
+    v7AiPending = false;
     render(); markDirty();
     setStatus($("copyStatus"), "Loaded. Grocery list not copied.", "ok");
     showBanner("This is a copy of " + src.name + "'s plan. Press Save plan to save it for " + current.name + ". " + src.name + "'s plan and grocery list are not changed.");
@@ -964,6 +1030,7 @@
     }
     plan = toEditor(JSON.parse(JSON.stringify(importReady)));    // independent copy
     importedPending = true;
+    v7AiPending = false;
     render(); markDirty();
     showBanner("Imported plan loaded for " + who + ". It is NOT saved yet — review it, set this client's targets, then press Save plan.");
     setStatus($("impStatus"), "Loaded into the editor (not saved).", "ok");
@@ -982,6 +1049,173 @@
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setStatus($("expStatus"), "Downloaded" + ($("expBlank").checked ? " (targets left blank)." : "."), "ok");
   });
+
+  // BEGIN YIGHT V7 (isolated draft feature)
+  const V7_ROUTE="/coach/ai/nutrition-draft";
+  const V7_CATEGORIES={"Chicken breast (cooked)":"Protein","Turkey breast (cooked)":"Protein","Lean ground turkey (cooked)":"Protein","Lean ground beef (cooked)":"Protein","Pork tenderloin (cooked)":"Protein","Salmon (cooked)":"Protein","Tuna (canned in water, drained)":"Protein","Cod (cooked)":"Protein","Shrimp (cooked)":"Protein","Eggs (cooked)":"Dairy & Eggs","Egg whites (cooked)":"Dairy & Eggs","Plain Greek yogurt":"Dairy & Eggs","Cottage cheese":"Dairy & Eggs","Milk":"Dairy & Eggs","Cheddar cheese":"Dairy & Eggs","Unsweetened soy milk":"Drinks","Firm tofu":"Protein","Tempeh":"Protein","Edamame (cooked)":"Protein","Black beans (cooked)":"Protein","Chickpeas (cooked)":"Protein","Lentils (cooked)":"Protein","White beans (cooked)":"Protein","Pinto beans (cooked)":"Protein","Rolled oats (dry)":"Carbs & Grains","Brown rice (cooked)":"Carbs & Grains","White rice (cooked)":"Carbs & Grains","Quinoa (cooked)":"Carbs & Grains","Whole wheat pasta (cooked)":"Carbs & Grains","Whole grain bread":"Carbs & Grains","Whole wheat tortilla":"Carbs & Grains","Corn tortilla":"Carbs & Grains","Potato (cooked)":"Carbs & Grains","Sweet potato (cooked)":"Carbs & Grains","Avocado":"Produce","Broccoli":"Produce","Spinach":"Produce","Kale":"Produce","Mixed greens":"Produce","Bell pepper":"Produce","Carrots":"Produce","Green beans":"Produce","Zucchini":"Produce","Cucumber":"Produce","Tomato":"Produce","Onion":"Produce","Mushrooms":"Produce","Asparagus":"Produce","Cauliflower":"Produce","Apple":"Produce","Banana":"Produce","Orange":"Produce","Blueberries":"Produce","Strawberries":"Produce","Grapes":"Produce","Pineapple":"Produce","Pear":"Produce","Peaches":"Produce","Olive oil":"Fats & Snacks","Almonds":"Fats & Snacks","Walnuts":"Fats & Snacks","Natural peanut butter":"Fats & Snacks","Almond butter":"Fats & Snacks","Chia seeds":"Fats & Snacks","Pumpkin seeds":"Fats & Snacks","Sunflower seeds":"Fats & Snacks","Hummus":"Fats & Snacks","Tahini":"Fats & Snacks"};
+  let v7Context=null,v7Draft=null,v7AiPending=false,v7Busy=false,v7G=null,v7GBusy=false;
+  const v7Same=c=>!!c&&v7Context===c&&current===c.client&&coachKey===c.key;
+  const v7Text=(id,msg,kind)=>setStatus($(id),msg,kind);
+  const v7Errors={bad_nutrition_profile:"Check the coach-approved targets, complete both optional macro fields or leave both blank, and confirm adult suitability. V7 supports general adult plans only.",
+    ai_invalid_draft:"The AI draft did not meet the requested targets or validation rules. Nothing was changed. Review your inputs or use the manual editor.",
+    ai_rate_limited:"Please wait a minute before generating another draft.",ai_unavailable:"AI is unavailable. Manual editing still works.",ai_provider_unavailable:"AI provider unavailable. Nothing was changed."};
+  const v7Error=r=>v7Errors[r.error]||errText(r.error);
+  function v7ClearDraft(){
+    v7Draft=null; $("v7Review").hidden=true; $("v7Preview").replaceChildren();
+  }
+  function v7ClearGroceries(){
+    v7G=null; $("v7GReview").hidden=true; $("v7GList").replaceChildren(); v7Text("v7GStatus","");
+  }
+  function v7Reset(){
+    v7Context=null; v7AiPending=false; v7Busy=false; v7GBusy=false;
+    $("v7Panel").hidden=true; $("v7Form").hidden=true; $("v7Form").reset();
+    $("v7Generate").disabled=false; v7ClearDraft(); v7ClearGroceries(); v7Text("v7Status","");
+  }
+  async function v7Show(c){
+    if(!current||!plan||!c||c.status!=="active")return;
+    const ctx={client:current,key:coachKey}; v7Context=ctx;
+    const r=await api("GET",V7_ROUTE);
+    if(!v7Same(ctx)||!r.ok||r.data?.enabled!==true||!plan)return;
+    if(hasSavedPlan){
+      $("v7Calories").value=plan.calorie_target||"";
+      $("v7Protein").value=plan.protein_target||"";
+    }
+    $("v7Panel").hidden=false;
+  }
+  $("v7Toggle").addEventListener("click",()=>{$("v7Form").hidden=!$("v7Form").hidden;});
+  const v7Optional=id=>$(id).value.trim()===""?null:Number($(id).value);
+  function v7Inputs(){
+    const p={client_id:current.id,adult_confirmed:$("v7Adult").checked,
+      calories:v7Optional("v7Calories"),protein:v7Optional("v7Protein"),carbs:v7Optional("v7Carbs"),fat:v7Optional("v7Fat"),
+      days:Number($("v7Days").value),meals:Number($("v7Meals").value),pattern:$("v7Pattern").value,preference:$("v7Preference").value,
+      exclusions:Array.from($("v7Exclusions").querySelectorAll("input:checked"),e=>e.value)};
+    return p;
+  }
+  function v7NameKey(s){return String(s||"").trim().replace(/\s+/g," ").toLowerCase();}
+  function v7Category(name){return Object.hasOwn(V7_CATEGORIES,name)?V7_CATEGORIES[name]:"Other";}
+  function v7DeriveGroceries(p){
+    const map=new Map();
+    for(const day of p.days||[])for(const meal of day.meals||[])for(const food of meal.options?.[0]?.foods||[]){
+      const name=String(food.food||"").trim();if(!name)continue;
+      const key=v7NameKey(name);let item=map.get(key);
+      if(!item){item={name,grams:0,review:false,category:v7Category(name)};map.set(key,item);}
+      const m=String(food.portion||"").trim().match(/^(\d{1,5}(?:\.\d)?)\s*g$/i);
+      if(m&&Number(m[1])>0)item.grams+=Number(m[1]);else item.review=true;
+    }
+    return [...map.values()].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name)).map(x=>({
+      name:x.name,qty:x.review?"":String(Math.round(x.grams*10)/10)+" g",category:x.category
+    }));
+  }
+  function v7RenderPreview(d){
+    const nodes=[h("h4",{text:d.plan.title}),h("p",{class:"pv-meta",text:"Draft only — not saved. Check food labels and portion amounts. Targets are coach-entered; estimates are AI-generated."})];
+    d.plan.days.forEach((day,i)=>{
+      const est=d.daily_estimates[i];
+      nodes.push(h("details",{open:i===0},h("summary",{text:day.label+" · estimated "+est.calories+" cal · "+est.protein+" g protein · "+est.carbs+" g carbs · "+est.fat+" g fat"}),
+        day.meals.map(m=>h("div",{class:"pv-opt"},h("b",{text:m.name}),h("p",{class:"pv-meta",text:"Est. "+m.options[0].approx_calories+" cal · "+m.options[0].approx_protein+" g protein"}),
+        h("ul",{},m.options[0].foods.map(f=>h("li",{text:f.food+" — "+f.portion})))))));
+    });
+    const grocery=v7DeriveGroceries(d.plan);
+    nodes.push(h("details",{},h("summary",{text:"Draft grocery list ("+grocery.length+" items)"}),h("p",{class:"pv-meta",text:"Totals reflect servings, not package sizes. Grocery additions require separate approval after plan save."}),h("ul",{},grocery.map(g=>h("li",{text:g.name+" — "+(g.qty||"Review quantity")})))));
+    $("v7Preview").replaceChildren(...nodes);$("v7Review").hidden=false;
+  }
+  function v7ValidateDraft(raw){
+    if(!raw||!raw.plan||!Array.isArray(raw.daily_estimates))return null;
+    const checked=validateImport(raw.plan);
+    if(checked.errs.length||checked.plan.days.length!==raw.daily_estimates.length||
+      !raw.daily_estimates.every(e=>e&&["calories","protein","carbs","fat"].every(k=>Number.isInteger(e[k])&&e[k]>=0))||
+      checked.plan.days.some(d=>!d.meals.length||d.meals.some(m=>m.options.length!==1||!m.options[0].foods.length)))return null;
+    return {plan:checked.plan,daily_estimates:raw.daily_estimates};
+  }
+  $("v7Form").addEventListener("submit",async e=>{
+    e.preventDefault();const ctx=v7Context;if(!v7Same(ctx)||!plan||v7Busy||saving)return;
+    const p=v7Inputs(); if(!p.adult_confirmed)return;
+    v7ClearDraft();v7Busy=true;$("v7Generate").disabled=true;
+    v7Text("v7Status","Generating meal draft…","busy");
+    const r=await api("POST",V7_ROUTE,p);
+    if(!v7Same(ctx))return;
+    v7Busy=false;$("v7Generate").disabled=false;
+    if(JSON.stringify(v7Inputs())!==JSON.stringify(p)){v7Text("v7Status","Inputs changed while generating. Generate again when ready.","busy");return;}
+    if(!r.ok){v7Text("v7Status",v7Error(r),"err");return;}
+    const d=v7ValidateDraft(r.data?.draft);if(!d){v7Text("v7Status",v7Errors.ai_invalid_draft,"err");return;}
+    v7Draft=d;v7RenderPreview(d);v7Text("v7Status","Draft ready — not saved.","ok");
+  });
+  $("v7Discard").addEventListener("click",()=>{v7ClearDraft();v7Text("v7Status","Draft discarded. No changes saved.");});
+  $("v7Apply").addEventListener("click",()=>{
+    if(!v7Same(v7Context)||!v7Draft||!plan||saving)return;
+    if((hasSavedPlan||hasContent(plan))&&!confirm("Load the AI draft into the editor for "+current.name+"? This replaces the editor contents only. Nothing is published until Save plan."))return;
+    plan=toEditor(JSON.parse(JSON.stringify(v7Draft.plan)));importedPending=false;v7AiPending=true;
+    v7ClearGroceries();v7ClearDraft();$("v7Form").hidden=true;
+    render();markDirty();showBanner("AI draft loaded for "+current.name+". Verify every meal, target and ingredient before saving. No grocery items have been added.");
+    v7Text("v7Status","Loaded into editor — not saved.","busy");window.scrollTo(0,0);
+  });
+  function v7ConfirmSave(payload){
+    if(!v7AiPending)return true;
+    if(!Number.isInteger(payload.calorie_target)||payload.calorie_target<1800||payload.calorie_target>4500||
+       !Number.isInteger(payload.protein_target)||payload.protein_target<60||payload.protein_target>250||
+       payload.protein_target*4<payload.calorie_target*.10||payload.protein_target*4>payload.calorie_target*.35){
+      v7Text("saveStatus","AI draft targets are outside the supported adult review range. Review the approved targets.","err");return false;
+    }
+    if(!confirm("Have you reviewed every meal, ingredient and nutrition estimate for "+current.name+"? Saving publishes this AI meal plan to their Meal Plan page"+(hasSavedPlan?", replacing the existing plan.":".")+" No groceries are added.")){
+      v7Text("saveStatus","Not saved.","busy");return false;
+    }
+    return true;
+  }
+  function v7GCurrent(g){return !!g&&g===v7G&&v7Same(g.context)&&hasSavedPlan&&!planDirty()&&savedSnap===g.snap;}
+  function v7GRender(){
+    if(!v7G)return;
+    $("v7GList").replaceChildren(...v7G.rows.map(r=>{
+      const disabled=r.done||v7GBusy;
+      const sel=h("select",{"aria-label":"Grocery category",disabled,onchange:e=>r.category=e.target.value},CATEGORIES.map(c=>h("option",{value:c,text:c})));sel.value=r.category;
+      const select=h("input",{type:"checkbox",checked:r.selected,disabled,onchange:e=>r.selected=e.target.checked,"aria-label":"Select "+r.name});
+      return h("div",{class:"panel",style:"padding:9px"},h("label",{class:"inline"},select,r.done?"Already on list / added":"Include item"),
+        h("div",{class:"grid2"},h("label",{class:"field"},h("span",{class:"lab",text:"Item"}),h("input",{type:"text",value:r.name,maxlength:120,disabled,oninput:e=>r.name=e.target.value})),
+          h("label",{class:"field"},h("span",{class:"lab",text:"Quantity"}),h("input",{type:"text",value:r.qty,maxlength:40,placeholder:"Review quantity",disabled,oninput:e=>r.qty=e.target.value}))),sel);
+    }));
+    $("v7GAdd").disabled=v7GBusy;$("v7GDiscard").disabled=v7GBusy;
+    $("v7GReview").hidden=false;
+  }
+  $("v7Groceries").addEventListener("click",()=>{
+    if(!v7Same(v7Context)||v7GBusy||saving)return;
+    if(!hasSavedPlan||!plan||planDirty()){v7Text("v7GStatus","Review and save the meal plan before preparing groceries.","err");return;}
+    const rows=v7DeriveGroceries(plan).map(r=>({...r,id:newId(),selected:true,done:false}));
+    if(!rows.length||rows.length>80){v7Text("v7GStatus","No grocery draft available, or too many distinct foods. You can use the manual list.","err");return;}
+    v7G={context:v7Context,snap:savedSnap,rows};v7GRender();
+    v7Text("v7GStatus",rows.length+" grocery suggestions — not added.","busy");
+  });
+  $("v7GDiscard").addEventListener("click",()=>{if(!v7GBusy){v7ClearGroceries();v7Text("v7GStatus","Grocery draft discarded.");}});
+  $("v7GAdd").addEventListener("click",async()=>{
+    const g=v7G;
+    if(v7GBusy||saving)return;
+    if(!v7GCurrent(g)){v7Text("v7GStatus","The meal plan or client changed. Prepare a fresh grocery list from the saved plan.","err");return;}
+    const requested=g.rows.filter(r=>r.selected&&!r.done);
+    if(!requested.length){v7Text("v7GStatus","Select at least one item.");return;}
+    const names=new Set();
+    const safeText=(s,max)=>typeof s==="string"&&s.trim()&&s.length<=max&&!/[<>\u0000-\u001f\u007f]|https?:\/\//i.test(s);
+    for(const r of requested){const key=v7NameKey(r.name);if(!safeText(r.name,120)||!safeText(r.qty,40)||!CATEGORIES.includes(r.category)||names.has(key)){v7Text("v7GStatus","Check item names, quantities and duplicate names before adding.","err");return;}names.add(key);}
+    if(!confirm("Add "+requested.length+" selected grocery items to "+current.name+"'s shopping list? Existing items with matching names will be skipped. No existing items or checkmarks will be changed."))return;
+    v7GBusy=true;v7GRender();v7Text("v7GStatus","Checking existing groceries…","busy");
+    const id=g.context.client.id;
+    let r=await api("GET","/coach/grocery?client_id="+encodeURIComponent(id));
+    if(!v7GCurrent(g)){if(v7Same(g.context)){v7GBusy=false;v7GRender();v7Text("v7GStatus","Plan or client changed; stopped. Refresh grocery list.","err");}return;}
+    if(!r.ok||!Array.isArray(r.data.items)){v7GBusy=false;v7GRender();v7Text("v7GStatus","Couldn't check the current grocery list. Nothing was added.","err");return;}
+    const existing=new Set(r.data.items.map(item=>v7NameKey(item.name)));
+    let added=0,skipped=0,failed=false;
+    for(const item of requested){
+      if(!v7GCurrent(g))break;
+      if(existing.has(v7NameKey(item.name))){item.done=true;item.selected=false;skipped++;continue;}
+      // New item IDs only. A retry checks the server's current list before issuing another add.
+      r=await api("POST","/coach/grocery/save",{client_id:id,id:item.id,name:item.name.trim(),qty:item.qty.trim(),category:item.category,checked:false});
+      if(!v7Same(g.context))return;
+      if(!r.ok){failed=true;break;}
+      item.done=true;item.selected=false;existing.add(v7NameKey(item.name));added++;
+      if(!v7GCurrent(g))break;
+    }
+    if(!v7Same(g.context))return;
+    v7GBusy=false;v7GRender();loadGroceries();
+    const stopped=failed||!v7GCurrent(g);
+    v7Text("v7GStatus",added+" added, "+skipped+" existing skipped."+(stopped?" Stopped before remaining items. Review the refreshed list and retry only if appropriate.":""),stopped?"err":"ok");
+  });
+  // END YIGHT V7
 
   // ---- start ----
   // Reuse the key Coach Hub already holds on this device (ci_token), as the Plan Editor and Workouts pages do.
