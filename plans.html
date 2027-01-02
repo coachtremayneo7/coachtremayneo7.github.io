@@ -88,6 +88,62 @@
     <select id="client"></select>
   </div>
 
+  <section class="card" id="v6Block" hidden>
+    <div class="row between">
+      <b>YIGHT Intelligence V6</b>
+      <button class="btn primary small" type="button" id="v6Toggle">Generate AI Program</button>
+    </div>
+    <form id="v6Form" hidden>
+      <p class="sub" style="margin:10px 0">Generate a workout draft. Nothing changes for the client until you review, edit and save it.</p>
+      <div class="dayhead">
+        <div><label for="v6Age">Age range (adult)</label><select id="v6Age" required>
+          <option value="">Select age range</option><option>18-29</option><option>30-39</option><option>40-49</option><option>50-59</option><option>60-69</option><option>70+</option>
+        </select></div>
+        <div><label for="v6Level">Experience</label><select id="v6Level" required>
+          <option value="">Select experience</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+        </select></div>
+        <div><label for="v6Goal">Goal</label><select id="v6Goal">
+          <option value="profile">Use client profile</option><option value="fat_loss">Fat loss</option><option value="muscle_gain">Muscle building</option><option value="strength">Strength</option><option value="maintenance">Maintenance</option><option value="general_fitness">General fitness</option><option value="athletic_performance">Athletic performance</option>
+        </select></div>
+        <div><label for="v6Days">Workouts per week</label><select id="v6Days">
+          <option value="profile">Use client profile</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+        </select></div>
+        <div><label for="v6Environment">Training environment</label><select id="v6Environment" required>
+          <option value="">Select environment</option><option value="gym">Gym</option><option value="home">Home</option><option value="hotel">Hotel</option><option value="outdoors">Outdoors</option>
+        </select></div>
+        <div><label for="v6Minutes">Minutes per workout</label><select id="v6Minutes">
+          <option>15</option><option>20</option><option>30</option><option selected>45</option><option>60</option><option>75</option><option>90</option>
+        </select></div>
+        <div><label for="v6Weeks">Program length (weeks)</label><select id="v6Weeks"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      </div>
+      <fieldset id="v6Equipment" style="border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:8px 12px">
+        <legend>Available equipment</legend>
+        <div class="dayhead">
+          <label style="margin:4px 0"><input type="checkbox" value="bodyweight" style="width:auto" checked> Bodyweight</label>
+          <label style="margin:4px 0"><input type="checkbox" value="dumbbells" style="width:auto"> Dumbbells</label>
+          <label style="margin:4px 0"><input type="checkbox" value="bench" style="width:auto"> Bench</label>
+          <label style="margin:4px 0"><input type="checkbox" value="resistance_bands" style="width:auto"> Resistance bands</label>
+          <label style="margin:4px 0"><input type="checkbox" value="kettlebells" style="width:auto"> Kettlebells</label>
+          <label style="margin:4px 0"><input type="checkbox" value="barbell_rack" style="width:auto"> Barbell / rack</label>
+          <label style="margin:4px 0"><input type="checkbox" value="cable_machine" style="width:auto"> Cable machine</label>
+          <label style="margin:4px 0"><input type="checkbox" value="strength_machines" style="width:auto"> Strength machines</label>
+          <label style="margin:4px 0"><input type="checkbox" value="pullup_bar" style="width:auto"> Pull-up bar</label>
+          <label style="margin:4px 0"><input type="checkbox" value="cardio_equipment" style="width:auto"> Cardio equipment</label>
+          <label style="margin:4px 0"><input type="checkbox" value="medicine_ball" style="width:auto"> Medicine ball</label>
+        </div>
+      </fieldset>
+      <button class="btn primary" type="submit" id="v6Generate">Generate draft</button>
+      <p id="v6Status" role="status" aria-live="polite" class="sub" style="margin:10px 0"></p>
+      <div id="v6Review" hidden>
+        <div id="v6Preview" style="max-height:420px;overflow:auto"></div>
+        <p class="sub" style="margin-top:10px">Review suitability and any unmatched exercises before loading the draft. You can edit all fields in the existing editor.</p>
+        <div class="row">
+          <button class="btn primary" type="button" id="v6Apply">Use draft in editor</button>
+          <button class="btn" type="button" id="v6Discard">Discard draft</button>
+        </div>
+      </div>
+    </form>
+  </section>
   <div class="copynote" id="copyNote" hidden></div>
   <div id="main"><p class="note">Enter your review token, then Load.</p></div>
 </div>
@@ -227,6 +283,11 @@ const ERR = {
   unknown_client: "That client isn't in the database.",
   missing_client_id: "No client selected.",
   bad_json: "The plan couldn't be sent.",
+  bad_ai_profile: "Check your selections. If the client has no saved goal or workout frequency, choose them explicitly.",
+  ai_unavailable: "AI generation is temporarily unavailable.",
+  ai_rate_limited: "Please wait a moment before generating another draft.",
+  ai_provider_unavailable: "AI generation did not complete. Try again later.",
+  ai_invalid_draft: "AI returned an invalid or incomplete draft. Try a shorter program or generate again.",
 };
 
 async function api(path, opts = {}) {
@@ -239,7 +300,7 @@ async function api(path, opts = {}) {
 }
 // CP1.4: once the key works, the API address + key boxes collapse to "Connected ✓ · change" (the key is never shown).
 function setConnected(on) { $("connBar").hidden = on; $("conn").hidden = !on; }
-$("connChange").addEventListener("click", () => { setConnected(false); $("token").focus(); });
+$("connChange").addEventListener("click", () => { v6Reset(); setConnected(false); $("token").focus(); });
 // CP1.4: is this client's plan a copy of one of your programs? (from the server; never guessed)
 let copyInfo = null;
 function showCopyNote() {
@@ -262,6 +323,7 @@ function firstName() { return String(client?.name || "this client").trim().split
 
 /* ===== load clients ===== */
 async function loadClients() {
+  v6Reset();
   const { base, token } = cfg();
   localStorage.setItem("ci_token", token);
   if (!token) { $("main").innerHTML = `<p class="note">Enter your review token, then Load.</p>`; return; }
@@ -317,6 +379,8 @@ async function pickClient(id) {
   if (dirty && !confirm("You have unsaved changes. Switch clients and lose them?")) {
     $("client").value = client ? client.id : ""; return;
   }
+  v6Reset(); v6Applied = null;
+  const v6LoadEpoch = v6Epoch;
   dirty = false; plan = null; week = 0; hasSaved = false; savedAt = null; copyInfo = null;
   client = clients.find(c => c.id === id) || null;
   showCopyNote();
@@ -325,6 +389,7 @@ async function pickClient(id) {
   $("main").innerHTML = `<p class="note">Loading ${esc(client.name || client.id)}'s plan…</p>`;
   try {
     const d = await api("/coach/workout-plan?client_id=" + encodeURIComponent(client.id));
+    if (v6Epoch !== v6LoadEpoch) return;
     if (d.has_plan) {
       copyInfo = d.template || null; showCopyNote();
       plan = normalize(d.plan); plan.name = d.name || "";
@@ -335,7 +400,9 @@ async function pickClient(id) {
     } else {
       renderStart();
     }
+    v6Show();
   } catch (e) {
+    if (v6Epoch !== v6LoadEpoch) return;
     $("main").innerHTML = `<p class="note err">${esc(e.message)}</p>`;
   }
 }
@@ -572,6 +639,10 @@ function buildPayload() {
 $("save").addEventListener("click", async () => {
   if (TPL) return saveTemplate();
   if (!client || !plan) return;
+  if (v6Applied) {
+    if (v6Applied.id !== client.id || v6Applied.token !== cfg().token) { setMsg("Client or key changed. Reload before saving the AI draft.", "err"); return; }
+    if (!confirm("Have you reviewed the full AI draft? Saving publishes this workout plan to " + firstName() + "'s My Training page, replacing any existing custom plan.")) return;
+  }
   let payload;
   try { payload = buildPayload(); }
   catch (e) { if (e.week !== undefined && e.week !== week) { week = e.week; render(); } setMsg(e.msg || String(e), "err"); return; }
@@ -581,6 +652,7 @@ $("save").addEventListener("click", async () => {
   try {
     await api("/coach/workout-plan/save", { method: "POST",
       body: JSON.stringify({ client_id: client.id, name: String(plan.name || "").trim(), plan: payload }) });
+    v6Applied = null;
     dirty = false; hasSaved = true; savedAt = null;
     render();
     setMsg(`Saved. ${firstName()} sees it next time they open My Training.`, "ok");
@@ -616,11 +688,128 @@ $("del").addEventListener("click", async () => {
   $("del").disabled = true; setMsg("Deleting…");
   try {
     await api("/coach/workout-plan/delete", { method: "POST", body: JSON.stringify({ client_id: client.id }) });
+    v6Applied = null;
     dirty = false; hasSaved = false; plan = null; copyInfo = null; showCopyNote();
     $("savebar").hidden = true;
     renderStart();
   } catch (e) { setMsg(e.message + " Not deleted.", "err"); }
   finally { $("del").disabled = false; }
+});
+
+/* ===== YIGHT Intelligence V6 — draft generation only ===== */
+let v6Epoch = 0, v6Ready = null, v6Draft = null, v6Applied = null;
+function v6Reset() {
+  v6Epoch++; v6Ready = null; v6Draft = null;
+  $("v6Block").hidden = true; $("v6Form").hidden = true; $("v6Review").hidden = true;
+  $("v6Form").reset(); $("v6Generate").disabled = false;
+  $("v6Preview").replaceChildren(); $("v6Status").textContent = "";
+}
+async function v6Show() {
+  if (TPL || !client || client.status !== "active" || $("client").value !== client.id) return;
+  const { base, token } = cfg();
+  if (!token) return;
+  const ctx = { id: client.id, token, epoch: v6Epoch };
+  // Do not show V6 unless its authenticated, non-cached capability check succeeds.
+  // This does not call the model or alter the existing API connection state.
+  try {
+    const r = await fetch(base + "/coach/ai/program-draft", {
+      method: "GET", cache: "no-store", headers: { authorization: `Bearer ${token}` }
+    });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.ok !== true || d.enabled !== true || v6Epoch !== ctx.epoch ||
+        !client || client.id !== ctx.id || $("client").value !== ctx.id ||
+        cfg().token !== ctx.token) return;
+    v6Ready = ctx;
+    $("v6Block").hidden = false;
+  } catch (_) { /* unavailable or disabled: leave V6 hidden */ }
+}
+function v6Context(ctx) {
+  return !!ctx && !!client && !TPL && v6Ready === ctx && v6Epoch === ctx.epoch &&
+    client.id === ctx.id && $("client").value === ctx.id && cfg().token === ctx.token && !!ctx.token;
+}
+function v6Status(s) { $("v6Status").textContent = s; }
+function v6Busy() { return $("save").disabled || $("del").disabled; }
+function v6Video(name) {
+  if (!Array.isArray(window.yightExerciseCatalog) || typeof window.yightExerciseVideo !== "function") return "";
+  const url = window.yightExerciseVideo(name);
+  // Existing trusted catalog is the sole source of generated video links.
+  if (typeof url !== "string" || !window.yightExerciseCatalog.some(e => e.url === url)) return "";
+  return /^https:\/\/(?:coachtremayne\.com\/exercise-videos\/[a-z0-9-]+\.mp4|www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11})$/.test(url) ? url : "";
+}
+function v6ReviewText(draft) {
+  const preview = $("v6Preview"); preview.replaceChildren();
+  const add = (tag, value, parent = preview) => {
+    const node = document.createElement(tag); node.textContent = value; parent.append(node); return node;
+  };
+  add("h2", draft.label).style.fontSize = "1.08rem";
+  let matched = 0, unmatched = 0;
+  for (const [wi, w] of draft.weeks.entries()) {
+    add("h3", "Week " + (wi + 1) + " — " + w.title).style.fontSize = "1rem";
+    for (const [di, d] of w.days.entries()) {
+      add("strong", "Day " + (di + 1) + " · " + (d.rest !== undefined ? d.rest : d.title + " — " + d.focus));
+      if (!d.exercises) { add("p", "Recovery day"); continue; }
+      const ul = document.createElement("ul"); preview.append(ul);
+      for (const x of d.exercises) {
+        // Never render model HTML or URL. Catalog resolution happens here, not in the model.
+        x.video = v6Video(x.name);
+        if (x.video) matched++; else unmatched++;
+        add("li", x.name + " · " + x.pres + " · Rest " + x.rest + " · " + x.note +
+          (x.video ? " · Video matched" : " · No catalog match — review"), ul);
+      }
+    }
+  }
+  const libraryLoaded = Array.isArray(window.yightExerciseCatalog) && typeof window.yightExerciseVideo === "function";
+  v6Status(matched + " exercise video matches; " + unmatched + " unmatched. " +
+    (libraryLoaded ? "Draft only — not saved." : "Exercise catalog unavailable; no video links added. Refresh to retry matching."));
+}
+function v6Discard() {
+  v6Draft = null; $("v6Review").hidden = true; $("v6Preview").replaceChildren();
+  v6Status("Draft discarded. Nothing changed.");
+}
+$("v6Toggle").addEventListener("click", () => {
+  if (v6Context(v6Ready)) $("v6Form").hidden = !$("v6Form").hidden;
+});
+$("v6Discard").addEventListener("click", v6Discard);
+$("v6Form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const ctx = v6Ready;
+  if (!v6Context(ctx) || v6Busy() || $("v6Generate").disabled) return;
+  const equipment = [...$("v6Equipment").querySelectorAll("input:checked")].map(x => x.value);
+  if (!equipment.length) { v6Status("Select the available equipment."); return; }
+  v6Draft = null; $("v6Review").hidden = true; $("v6Preview").replaceChildren();
+  $("v6Generate").disabled = true; v6Status("Generating your draft…");
+  try {
+    const result = await api("/coach/ai/program-draft", { method: "POST", body: JSON.stringify({
+      client_id: ctx.id, age_range: $("v6Age").value, experience: $("v6Level").value,
+      goal: $("v6Goal").value, days: $("v6Days").value === "profile" ? "profile" : Number($("v6Days").value),
+      environment: $("v6Environment").value, minutes: Number($("v6Minutes").value),
+      weeks: Number($("v6Weeks").value), equipment
+    }) });
+    if (!v6Context(ctx)) return; // Never apply a response to a different selected client or key.
+    if (!result.ok || !result.draft || !Array.isArray(result.draft.weeks) || !result.draft.weeks.length)
+      throw new Error("No valid draft was returned.");
+    v6ReviewText(result.draft);
+    v6Draft = { ctx, plan: result.draft };
+    $("v6Review").hidden = false;
+  } catch (e) {
+    if (v6Context(ctx)) v6Status(e.message + " Existing plan unchanged.");
+  } finally {
+    if (v6Context(ctx)) $("v6Generate").disabled = false;
+  }
+});
+$("v6Apply").addEventListener("click", () => {
+  if (!v6Draft || !v6Context(v6Draft.ctx) || v6Busy()) return;
+  const replace = hasSaved || !!plan;
+  if (replace && !confirm("Load this new draft into the editor instead of the current editor contents? Existing saved workouts are unchanged until you explicitly save. New exercise IDs will start new exercise histories; past logs stay recorded.")) return;
+  const next = normalize({ ...clone(v6Draft.plan), brand: plan?.brand || "reset" });
+  next.name = firstName() + " – " + next.label;
+  v6Applied = { id: client.id, token: cfg().token };
+  plan = next; week = 0;
+  render(); markDirty();
+  v6Draft = null; $("v6Review").hidden = true; $("v6Form").hidden = true; $("v6Preview").replaceChildren();
+  v6Status(""); setMsg("AI draft loaded — review every week before saving.", "dirty");
+  $("main").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
